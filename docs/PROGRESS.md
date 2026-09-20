@@ -9,3 +9,5 @@ Milestone 1: assembleDebug passed; API 35 emulator installation and activity lau
 Milestone 2: immutable domain, exact move legality, transitions and unknown-card frontiers. assembleDebug and 7 rule tests passed (including exhaustive rank/color and foundation combinations).
 
 Milestone 3: deterministic bounded beam search, conservative foundation safety, symmetry/cycle hashing, and confidence gating. assembleDebug and 14 tests passed; foundation safety checks cover 8,788 support combinations.
+
+Milestone 4: normalized OpenCV parser, rank/suit templates, color checks, conservative slot/back parsing, template tool and sample instructions. assembleDebug, core tests, and 4 API 35 native vision tests passed. Real-game accuracy requires supplied screenshots; synthetic tests do not establish artwork compatibility.
