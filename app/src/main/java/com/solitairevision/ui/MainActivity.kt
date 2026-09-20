@@ -46,7 +46,7 @@ class MainActivity : ComponentActivity() {
             MaterialTheme { Surface(Modifier.fillMaxSize()) { Column(Modifier.statusBarsPadding().navigationBarsPadding()) {
                 Row { listOf("Home","Calibration","Debug","Settings").forEach { name -> TextButton(onClick={page=name}) { Text(name) } } }
                 when(page) {
-                    "Calibration" -> CalibrationScreen(frame,settings.geometry,{importer.launch("image/*")},{AssistantRuntime.capturePreview=true},
+                    "Calibration" -> CalibrationScreen(frame,settings.geometry,{importer.launch("image/*")},{lifecycleScope.launch { kotlinx.coroutines.delay(3000); AssistantRuntime.capturePreview=true }},
                         { lifecycleScope.launch { store.save(settings.copy(geometry=it)); AssistantRuntime.rescan=true } })
                     "Settings" -> SettingsScreen(settings) { lifecycleScope.launch { store.save(it); AssistantRuntime.reset=true } }
                     "Debug" -> Text("${AssistantRuntime.debug.collectAsState().value}",Modifier.padding(16.dp))

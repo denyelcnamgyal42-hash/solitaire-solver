@@ -18,6 +18,7 @@ import com.solitairevision.ui.MainActivity
 import kotlinx.coroutines.*
 import org.opencv.android.OpenCVLoader
 import java.util.concurrent.atomic.AtomicBoolean
+import com.solitairevision.overlay.AssistantOverlay
 
 class ScreenCaptureService: Service() {
     private val scope=CoroutineScope(SupervisorJob()+Dispatchers.Default)
@@ -27,6 +28,7 @@ class ScreenCaptureService: Service() {
     private var display: VirtualDisplay?=null
     private var reader: ImageReader?=null
     private var processor: FrameProcessor?=null
+    private var overlay: AssistantOverlay?=null
     private var settings=AppSettings()
     private val busy=AtomicBoolean(false)
     private var lastFrame=0L
@@ -75,6 +77,7 @@ class ScreenCaptureService: Service() {
                 DisplayManager.VIRTUAL_DISPLAY_FLAG_AUTO_MIRROR,reader!!.surface,null,handler)
             AssistantRuntime.running.value=true; AssistantRuntime.paused.value=false
             AssistantRuntime.debug.value=DebugSnapshot("Capture active — return to Solitaire")
+            overlay=AssistantOverlay(this,scope).also { it.show() }
         } catch(e: Exception) {
             AssistantRuntime.debug.value=DebugSnapshot("Capture failed: ${e.message}")
             stopSelf()
@@ -105,6 +108,7 @@ class ScreenCaptureService: Service() {
     }
     override fun onDestroy() {
         closing=true
+        overlay?.close(); overlay=null
         AssistantRuntime.running.value=false
         handler.post {
             reader?.setOnImageAvailableListener(null,null); display?.release(); display=null; reader?.close(); reader=null

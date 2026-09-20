@@ -17,3 +17,5 @@ Milestone 5: Compose calibration preview and editable normalized regions, import
 Milestone 6: real MediaProjection consent, foreground notification, throttled ImageReader capture, resize/stop callbacks and blocked-frame gating. Build/core tests passed. API 35 dumpsys verified active TYPE_SCREEN_CAPTURE and foreground type 0x20 while assistant was backgrounded; no AndroidRuntime crash.
 
 Milestone 7: session tracking confirms observed legal moves, handles auto-flips and unknown draws, and requires a second full parse for unexpected changes. Build and 18 core tests passed.
+
+Milestone 8: compact WindowManager overlay with bounded dragging, folding, rescan, pause/resume, confidence and persisted position. Only overlay bounds receive touches. Build and 18 core tests passed.
