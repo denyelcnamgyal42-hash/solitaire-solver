@@ -11,3 +11,5 @@ Milestone 2: immutable domain, exact move legality, transitions and unknown-card
 Milestone 3: deterministic bounded beam search, conservative foundation safety, symmetry/cycle hashing, and confidence gating. assembleDebug and 14 tests passed; foundation safety checks cover 8,788 support combinations.
 
 Milestone 4: normalized OpenCV parser, rank/suit templates, color checks, conservative slot/back parsing, template tool and sample instructions. assembleDebug, core tests, and 4 API 35 native vision tests passed. Real-game accuracy requires supplied screenshots; synthetic tests do not establish artwork compatibility.
+
+Milestone 5: Compose calibration preview and editable normalized regions, imported images, board crop proposal, persisted geometry/rules/settings. assembleDebug and all core tests passed.

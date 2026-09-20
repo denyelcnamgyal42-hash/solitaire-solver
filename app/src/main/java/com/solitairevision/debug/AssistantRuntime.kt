@@ -1,0 +1,18 @@
+package com.solitairevision.debug
+
+import android.graphics.Bitmap
+import com.solitairevision.domain.*
+import com.solitairevision.vision.VisionResult
+import kotlinx.coroutines.flow.MutableStateFlow
+
+data class DebugSnapshot(val status: String = "Stopped", val vision: VisionResult? = null, val state: GameState? = null,
+    val recommendation: RecommendedMove? = null, val legalMoves: List<Move> = emptyList(), val rejected: List<String> = emptyList(), val moveConfirmed: Boolean = false)
+object AssistantRuntime {
+    val debug=MutableStateFlow(DebugSnapshot())
+    val preview=MutableStateFlow<Bitmap?>(null)
+    val running=MutableStateFlow(false)
+    val paused=MutableStateFlow(false)
+    @Volatile var rescan=true
+    @Volatile var capturePreview=false
+    @Volatile var reset=false
+}

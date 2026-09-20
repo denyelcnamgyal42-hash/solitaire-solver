@@ -6,10 +6,52 @@ import androidx.activity.compose.setContent
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.*
+import androidx.compose.foundation.layout.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.lifecycle.lifecycleScope
+import android.graphics.BitmapFactory
+import android.provider.Settings
+import android.content.Intent
+import android.net.Uri
+import com.solitairevision.persistence.*
+import com.solitairevision.debug.AssistantRuntime
+import kotlinx.coroutines.launch
+import org.opencv.android.OpenCVLoader
 
 class MainActivity : ComponentActivity() {
+    private val importer=registerForActivityResult(ActivityResultContracts.GetContent()) { uri ->
+        if(uri!=null) runCatching { contentResolver.openInputStream(uri)?.use { AssistantRuntime.preview.value=BitmapFactory.decodeStream(it) } }
+    }
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setContent { MaterialTheme { Surface { Text("Solitaire Vision Assistant • Observation only") } } }
+        OpenCVLoader.initLocal()
+        val store=SettingsStore(this)
+        setContent {
+            val settings by store.flow.collectAsState(AppSettings())
+            val frame by AssistantRuntime.preview.collectAsState()
+            var page by remember { mutableStateOf("Home") }
+            MaterialTheme { Surface(Modifier.fillMaxSize()) { Column(Modifier.statusBarsPadding().navigationBarsPadding()) {
+                Row { listOf("Home","Calibration","Debug","Settings").forEach { name -> TextButton(onClick={page=name}) { Text(name) } } }
+                when(page) {
+                    "Calibration" -> CalibrationScreen(frame,settings.geometry,{importer.launch("image/*")},{AssistantRuntime.capturePreview=true},
+                        { lifecycleScope.launch { store.save(settings.copy(geometry=it)); AssistantRuntime.rescan=true } })
+                    "Settings" -> SettingsScreen(settings) { lifecycleScope.launch { store.save(it); AssistantRuntime.reset=true } }
+                    "Debug" -> Text("${AssistantRuntime.debug.collectAsState().value}",Modifier.padding(16.dp))
+                    else -> Column(Modifier.padding(16.dp),verticalArrangement=Arrangement.spacedBy(12.dp)) {
+                        Text("Solitaire Vision Assistant",style=MaterialTheme.typography.headlineMedium)
+                        Text("Observation only. Make every move yourself.")
+                        Text("Overlay: ${if(Settings.canDrawOverlays(this@MainActivity)) "granted" else "permission required"}")
+                        Text("Calibration: ${if(settings.geometry.calibrated) "saved" else "required"}")
+                        Text("Vision templates: ${assets.list("card_templates").orEmpty().count { it.endsWith(".png") }} PNG files")
+                        Button(onClick={startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION,Uri.parse("package:$packageName")))}) { Text("Grant overlay permission") }
+                        Button(onClick={AssistantRuntime.reset=true}) { Text("Reset Game") }
+                    }
+                }
+            } } }
+        }
     }
 }
