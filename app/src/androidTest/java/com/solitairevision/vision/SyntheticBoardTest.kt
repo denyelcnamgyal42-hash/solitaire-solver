@@ -53,6 +53,16 @@ class SyntheticBoardTest {
             assertEquals(51,result.observation.state.stock.remaining.size)
             assertEquals(MoveType.TABLEAU_TO_FOUNDATION,MoveAdvisor().advise(result.observation.state).move.type)
             assertFalse(frame.isRecycled)
+            // A second board exercises overlapped back strips and a move that reveals one.
+            val parent=card(Rank.EIGHT,Suit.HEARTS);canvas.drawBitmap(parent,column.left.toFloat(),column.top.toFloat(),null);parent.recycle()
+            val second=geometry.tableau[1].pixels(1000,1500)
+            canvas.drawBitmap(back,second.left.toFloat(),second.top.toFloat(),null)
+            val child=card(Rank.SEVEN,Suit.SPADES);canvas.drawBitmap(child,second.left.toFloat(),second.top+24f,null);child.recycle()
+            val strip=Bitmap.createBitmap(back,0,0,120,24);bank.add("slot_back__strip",strip);strip.recycle()
+            val stacked=BoardParser(CardClassifier(bank)).parse(frame,geometry)
+            assertTrue(stacked.errors.joinToString("; "),stacked.safe)
+            assertEquals(1,stacked.observation!!.state.tableau[1].faceDownCount)
+            assertEquals(Move(MoveType.TABLEAU_TO_TABLEAU,1,0,0),MoveAdvisor().advise(stacked.observation.state).move)
         }
         frame.recycle();empty.recycle();back.recycle()
     }

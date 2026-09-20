@@ -38,7 +38,15 @@ class TableauDetector(private val classifier: CardClassifier, private val slots:
             if(y+height>roi.bottom || y-lastAccepted<roi.width()*.10) continue
             if(lastAccepted>=0 && y-lastAccepted>=height*.90) break // bottom border of last full card
             val rect=Rect(roi.left,y,roi.right,y+height)
-            val detected=classifier.classify(frame,rect,geometry,"column ${index+1}")
+            // Canny locates the contrast edge, which can be just outside the card face.
+            // Search a small alignment neighborhood without changing the card identity threshold.
+            val candidates=(-2..2).mapNotNull { offset ->
+                val shifted=Rect(rect).apply { offset(0,offset) }
+                if(shifted.top<roi.top || shifted.bottom>roi.bottom) null else classifier.classify(frame,shifted,geometry,"column ${index+1}")
+            }.sortedByDescending { it.confidence }
+            val best=candidates.firstOrNull() ?: classifier.classify(frame,rect,geometry,"column ${index+1}")
+            val alternative=candidates.firstOrNull { it.card!=best.card }
+            val detected=if(alternative!=null && best.confidence-alternative.confidence<.04f) best.copy(confidence=best.confidence.coerceAtMost(.79f)) else best
             if(detected.card!=null && detected.confidence>=.80f) {
                 visible.add(detected.card); cards.add(detected); visibleSeen=true; lastAccepted=y
             } else {

@@ -25,3 +25,5 @@ Milestone 9: stock cycle reconstruction, unknown draw-3 slots, mid-cycle count u
 Milestone 10: stable frames now feed parsing, session/stock tracking, confidence-gated search, overlay, and detailed Compose debugging. Settings/reset/rescan connect to the pipeline. Build and 24 core tests passed; real-game end-to-end validation awaits artwork samples.
 
 Milestone 11: bounded card-only JSONL recording/export, deterministic replay runner, screenshot fixture harness, Python tool tests, finer change detection, repeated stability checks, no self-capture processing, and cleanup fixes. Build, 29 core tests, 7 native/lifecycle tests passed; 1 real-screenshot suite skipped for missing inputs. Replay CLI and Python test passed. Lint: 0 errors; warnings include pinned dependency updates, English-only text, and style suggestions.
+
+Milestone 12 baseline: documentation added and final build/core/device checks passed, including an overlapped hidden-card synthetic board after correcting edge alignment. User then supplied 100 real screenshots; target adaptation and fixture validation are now in progress.

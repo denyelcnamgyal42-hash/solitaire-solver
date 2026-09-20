@@ -9,4 +9,6 @@ local.properties
 __pycache__/
 vision_samples/*.png
 vision_samples/*.jpg
+vision_samples/*.jpeg
+.venv/
 !vision_samples/synthetic.png
