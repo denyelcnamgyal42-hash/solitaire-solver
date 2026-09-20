@@ -7,3 +7,5 @@ Milestones are recorded here after validation. Screenshot recognition against th
 Milestone 1: assembleDebug passed; API 35 emulator installation and activity launch passed.
 
 Milestone 2: immutable domain, exact move legality, transitions and unknown-card frontiers. assembleDebug and 7 rule tests passed (including exhaustive rank/color and foundation combinations).
+
+Milestone 3: deterministic bounded beam search, conservative foundation safety, symmetry/cycle hashing, and confidence gating. assembleDebug and 14 tests passed; foundation safety checks cover 8,788 support combinations.
