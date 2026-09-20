@@ -1,0 +1,12 @@
+.gradle/
+.kotlin/
+**/build/
+local.properties
+.tools/
+*.iml
+.idea/
+*.log
+__pycache__/
+vision_samples/*.png
+vision_samples/*.jpg
+!vision_samples/synthetic.png
