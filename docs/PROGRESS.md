@@ -5,3 +5,5 @@ Environment: Windows, local JDK 17, Android SDK 35 / build tools 35.0.0, Gradle 
 Milestones are recorded here after validation. Screenshot recognition against the actual target game's artwork requires user-provided samples and templates.
 
 Milestone 1: assembleDebug passed; API 35 emulator installation and activity launch passed.
+
+Milestone 2: immutable domain, exact move legality, transitions and unknown-card frontiers. assembleDebug and 7 rule tests passed (including exhaustive rank/color and foundation combinations).
