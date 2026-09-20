@@ -1,0 +1,74 @@
+package com.solitairevision.tracker
+
+import com.solitairevision.domain.*
+import com.solitairevision.solver.*
+
+data class GameSessionState(val state: GameState? = null, val recommendation: RecommendedMove? = null,
+    val moveConfirmed: Boolean = false, val rescanRequired: Boolean = false, val message: String = "New session")
+
+class SessionTracker(private val rules: GameRules = GameRules()) {
+    var session=GameSessionState(); private set
+    private val history=linkedSetOf<String>()
+    private var pending: GameState?=null
+    val visited: Set<String> get() = history.toSet()
+    fun reset() { session=GameSessionState(); history.clear(); pending=null }
+    fun recommend(move: RecommendedMove) { session=session.copy(recommendation=move) }
+    fun observe(observed: ObservedGameState): GameSessionState {
+        val now=observed.state
+        if(observed.errors.isNotEmpty() || now.confidence<.80f || RuleValidator(rules).errors(now).isNotEmpty()) {
+            session=session.copy(rescanRequired=true,moveConfirmed=false,message="Invalid observation; full rescan required")
+            return session
+        }
+        val before=session.state
+        if(before==null) return adopt(now,"Session started")
+        if(visibleEqual(before,now)) { session=session.copy(rescanRequired=false,moveConfirmed=false); return session }
+        val candidates=MoveGenerator(RuleValidator(rules)).generate(before).mapNotNull { move ->
+            reconcile(before,move,now)?.let { move to it }
+        }
+        if(candidates.size==1) {
+            val (move,state)=candidates.single()
+            pending=null; history.add(StateHasher.key(before,rules))
+            if(history.size>512) history.remove(history.first())
+            session=GameSessionState(state,moveConfirmed=move==session.recommendation?.move,message="Observed ${move.type}")
+            return session
+        }
+        // Unexpected observations are not applied on the first parse. Require another full parse.
+        if(pending!=null && visibleEqual(pending!!,now)) {
+            history.clear(); pending=null
+            return adopt(now,"Board resynchronized; uncertain stock history discarded")
+        }
+        pending=now
+        session=session.copy(rescanRequired=true,moveConfirmed=false,message="Unexpected change; full rescan required")
+        return session
+    }
+    private fun adopt(now: GameState,message: String): GameSessionState {
+        session=GameSessionState(now,message=message); return session
+    }
+    private fun reconcile(before: GameState,move: Move,now: GameState): GameState? {
+        var expected=StateTransition(RuleValidator(rules)).apply(before,move)
+        if(move.type==MoveType.FLIP_TABLEAU) {
+            val col=before.tableau[move.source]; val actual=now.tableau[move.source]
+            if(actual.faceDownCount!=col.faceDownCount-1 || actual.cards.size!=1) return null
+            expected=expected.copy(tableau=expected.tableau.toMutableList().also { it[move.source]=actual },requiresObservation=false)
+        }
+        if(move.type==MoveType.DRAW_STOCK) {
+            if(now.waste.top==null || now.waste.top==before.waste.top) return null
+            val known=expected.waste.top
+            if(known!=null && known!=now.waste.top) return null
+            expected=expected.copy(waste=WasteState(expected.waste.cards.dropLast(1)+now.waste.top),requiresObservation=false)
+        }
+        // Many Klondike apps flip the newly exposed card as part of the player's move.
+        val columns=expected.tableau.toMutableList()
+        for(i in columns.indices) {
+            val wanted=columns[i]; val actual=now.tableau[i]
+            if(wanted.faceDownCount>0 && wanted.cards.isEmpty() && actual.faceDownCount==wanted.faceDownCount-1 && actual.cards.size==1) columns[i]=actual
+        }
+        expected=expected.copy(tableau=columns,confidence=now.confidence)
+        if(!visibleEqual(expected,now) || RuleValidator(rules).errors(expected).isNotEmpty()) return null
+        return expected
+    }
+    companion object {
+        fun visibleEqual(a: GameState,b: GameState)=a.tableau==b.tableau && a.foundations==b.foundations &&
+            a.waste.top==b.waste.top && a.waste.cards.isEmpty()==b.waste.cards.isEmpty() && a.stock.remaining.isEmpty()==b.stock.remaining.isEmpty()
+    }
+}

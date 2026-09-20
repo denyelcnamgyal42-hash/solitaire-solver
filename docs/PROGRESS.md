@@ -15,3 +15,5 @@ Milestone 4: normalized OpenCV parser, rank/suit templates, color checks, conser
 Milestone 5: Compose calibration preview and editable normalized regions, imported images, board crop proposal, persisted geometry/rules/settings. assembleDebug and all core tests passed.
 
 Milestone 6: real MediaProjection consent, foreground notification, throttled ImageReader capture, resize/stop callbacks and blocked-frame gating. Build/core tests passed. API 35 dumpsys verified active TYPE_SCREEN_CAPTURE and foreground type 0x20 while assistant was backgrounded; no AndroidRuntime crash.
+
+Milestone 7: session tracking confirms observed legal moves, handles auto-flips and unknown draws, and requires a second full parse for unexpected changes. Build and 18 core tests passed.
