@@ -23,7 +23,7 @@ class RuleValidator(val rules: GameRules = GameRules()) {
             MoveType.WASTE_TO_FOUNDATION -> state.waste.top?.let { toFoundation(it, state) } == true
             MoveType.FLIP_TABLEAU -> source != null && source.faceDownCount > 0 && source.cards.isEmpty()
             MoveType.DRAW_STOCK -> state.stock.remaining.isNotEmpty()
-            MoveType.RECYCLE_STOCK -> state.stock.remaining.isEmpty() && state.waste.cards.isNotEmpty() && (rules.maxRedeals == null || state.stock.redeals < rules.maxRedeals)
+            MoveType.RECYCLE_STOCK -> state.stock.remaining.isEmpty() && state.waste.cards.isNotEmpty() && (rules.maxRedeals == null || (state.stock.redealCountKnown && state.stock.redeals < rules.maxRedeals))
             else -> false
         }
     }

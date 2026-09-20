@@ -19,3 +19,5 @@ Milestone 6: real MediaProjection consent, foreground notification, throttled Im
 Milestone 7: session tracking confirms observed legal moves, handles auto-flips and unknown draws, and requires a second full parse for unexpected changes. Build and 18 core tests passed.
 
 Milestone 8: compact WindowManager overlay with bounded dragging, folding, rescan, pause/resume, confidence and persisted position. Only overlay bounds receive touches. Build and 18 core tests passed.
+
+Milestone 9: stock cycle reconstruction, unknown draw-3 slots, mid-cycle count uncertainty, removals/index updates and finite-redeal protection. Fixed empty-cycle metadata regression found by session tests. Build and 24 core tests passed.

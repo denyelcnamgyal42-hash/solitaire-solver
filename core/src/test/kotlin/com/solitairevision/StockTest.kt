@@ -1,0 +1,62 @@
+package com.solitairevision
+
+import com.solitairevision.domain.*
+import com.solitairevision.solver.*
+import com.solitairevision.tracker.*
+import org.junit.Assert.*
+import org.junit.Test
+
+class StockTest {
+    @Test fun learnsWholeDrawOneCycleAndRetainsOrderAfterRedeal() {
+        val sequence=listOf(c(6,Suit.DIAMONDS),c(9,Suit.HEARTS),c(7,Suit.DIAMONDS),c(4,Suit.DIAMONDS))
+        val tracker=SessionTracker()
+        tracker.observe(ObservedGameState(GameState(stock=StockState(List(4){null})),0))
+        sequence.forEachIndexed { i,card ->
+            tracker.observe(ObservedGameState(GameState(stock=StockState(List(3-i){null}),waste=WasteState(listOf(card))),i+1L))
+        }
+        val learned=tracker.session.state!!
+        assertEquals(sequence,learned.stock.knownCycle.cards)
+        assertTrue(learned.stock.knownCycle.complete); assertEquals(4,learned.stock.knownCycle.currentIndex)
+        val recycled=tracker.observe(ObservedGameState(GameState(stock=StockState(List(4){null})),5)).state!!
+        assertEquals(sequence,recycled.stock.remaining); assertEquals(1,recycled.stock.redeals)
+        assertEquals(0,recycled.stock.knownCycle.currentIndex)
+    }
+    @Test fun removeWastePreservesSequenceAndIndex() {
+        val sequence=listOf(c(13,Suit.HEARTS),c(5,Suit.CLUBS),c(11,Suit.CLUBS),c(4,Suit.DIAMONDS))
+        val state=GameState(tableau=List(7){ if(it==0) TableauColumn(cards=listOf(c(6,Suit.HEARTS))) else TableauColumn() },
+            stock=StockState(sequence.drop(2),KnownStockCycle(sequence,true,2)),waste=WasteState(sequence.take(2)))
+        val after=StateTransition().apply(state,Move(MoveType.WASTE_TO_TABLEAU,destination=0))
+        assertEquals(listOf(sequence[0],sequence[2],sequence[3]),after.stock.knownCycle.cards)
+        assertEquals(1,after.stock.knownCycle.currentIndex)
+        assertEquals(sequence[0],after.waste.top)
+    }
+    @Test fun partialDrawThreeDoesNotPretendCycleIsKnown() {
+        val tracker=SessionTracker(GameRules(3))
+        val initial=GameState(stock=StockState(List(6){null}))
+        tracker.observe(ObservedGameState(initial,0))
+        tracker.observe(ObservedGameState(initial.copy(stock=StockState(List(3){null}),waste=WasteState(listOf(c(8)))),1))
+        tracker.observe(ObservedGameState(initial.copy(stock=StockState(),waste=WasteState(listOf(c(12)))),2))
+        assertFalse(tracker.session.state!!.stock.knownCycle.complete)
+        assertEquals(listOf(null,null,c(8),null,null,c(12)),tracker.session.state!!.waste.cards)
+    }
+    @Test fun finiteRedealsRequireKnownPriorCount() {
+        val state=GameState(waste=WasteState(listOf(c(8))),stock=StockState(redealCountKnown=false))
+        assertFalse(RuleValidator(GameRules(maxRedeals=3)).legal(state,Move(MoveType.RECYCLE_STOCK)))
+        assertTrue(RuleValidator().legal(state,Move(MoveType.RECYCLE_STOCK)))
+    }
+    @Test fun resetForgetsPriorCycle() {
+        val tracker=SessionTracker(); tracker.observe(ObservedGameState(GameState(stock=StockState(listOf(c(8)))),1))
+        tracker.reset(); assertNull(tracker.session.state); assertTrue(tracker.visited.isEmpty())
+    }
+    @Test fun exhaustedPartialCyclePadsUnknownEarlierWaste() {
+        val foundations=Suit.entries.map { Foundation(it,12) }
+        val before=GameState(foundations=foundations,stock=StockState(listOf(null),countKnown=false),waste=WasteState(listOf(c(13,Suit.HEARTS))))
+        val move=Move(MoveType.DRAW_STOCK)
+        val expected=StateTransition().apply(before,move)
+        val now=before.copy(stock=StockState(),waste=WasteState(listOf(c(13,Suit.CLUBS))))
+        val after=StockTracker().afterMove(before,move,expected,now)!!
+        assertEquals(listOf(null,null,c(13,Suit.HEARTS),c(13,Suit.CLUBS)),after.waste.cards)
+        assertFalse(after.stock.knownCycle.complete)
+        assertTrue(after.stock.countKnown)
+    }
+}

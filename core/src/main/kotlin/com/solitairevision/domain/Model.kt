@@ -30,7 +30,9 @@ import kotlinx.serialization.Serializable
     // Next draw is first. Nulls explicitly represent unknown physical cards.
     val remaining: List<Card?> = emptyList(),
     val knownCycle: KnownStockCycle = KnownStockCycle(),
-    val redeals: Int = 0
+    val redeals: Int = 0,
+    val countKnown: Boolean = true,
+    val redealCountKnown: Boolean = true
 ) { init { require(redeals >= 0) } }
 @Serializable data class WasteState(val cards: List<Card?> = emptyList()) { val top: Card? get() = cards.lastOrNull() }
 @Serializable data class GameRules(val drawCount: Int = 1, val maxRedeals: Int? = null, val kingsOnlyEmpty: Boolean = true) {

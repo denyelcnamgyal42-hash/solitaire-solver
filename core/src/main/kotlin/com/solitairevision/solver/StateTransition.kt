@@ -25,9 +25,9 @@ class StateTransition(private val validator: RuleValidator = RuleValidator()) {
             }
             MoveType.FLIP_TABLEAU -> result = state.copy(requiresObservation = true) // Unknown remains unknown until pixels reveal it.
             MoveType.DRAW_STOCK -> {
-                val drawn = state.stock.remaining.take(validator.rules.drawCount)
+                val drawn = if(state.stock.countKnown) state.stock.remaining.take(validator.rules.drawCount) else List(validator.rules.drawCount) { null }
                 val cycle = state.stock.knownCycle
-                result = state.copy(stock = state.stock.copy(remaining = state.stock.remaining.drop(drawn.size), knownCycle = cycle.copy(currentIndex = cycle.currentIndex + drawn.size)),
+                result = state.copy(stock = state.stock.copy(remaining = if(state.stock.countKnown) state.stock.remaining.drop(drawn.size) else listOf(null), knownCycle = cycle.copy(currentIndex = cycle.currentIndex + drawn.size)),
                     waste = WasteState(state.waste.cards + drawn), requiresObservation = drawn.last() == null)
             }
             MoveType.RECYCLE_STOCK -> result = state.copy(stock = state.stock.copy(remaining = state.waste.cards, redeals = state.stock.redeals + 1,

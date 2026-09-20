@@ -12,5 +12,6 @@ object StateHasher {
         // With unlimited redeals, a new counter must not defeat cycle detection.
         if (rules.maxRedeals != null) { append('/'); append(state.stock.redeals) }
         append('/'); append(state.requiresObservation)
+        append('/'); append(state.stock.countKnown); append('/'); append(state.stock.redealCountKnown)
     }
 }

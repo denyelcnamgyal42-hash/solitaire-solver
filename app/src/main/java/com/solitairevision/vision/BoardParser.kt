@@ -81,8 +81,11 @@ class BoardParser(private val classifier: CardClassifier) {
         if(cards.any { it.card==null || it.confidence<threshold.coerceAtLeast(.80f) }) errors.add("Visible card confidence below threshold")
         // Remaining counts are resolved conservatively by the session tracker; initial stock count uses the deck total only with empty waste.
         val knownCount=tableau.sumOf { it.faceDownCount+it.cards.size }+foundations.sumOf { it.rank }+(if(waste.empty)0 else 1)
-        val unknownStock=if(stock.back) (52-knownCount).coerceAtLeast(1) else 0
-        val state=GameState(tableau,foundations,StockState(List(unknownStock) { null }),WasteState(if(waste.empty)emptyList() else listOf(waste.detected?.card)),
+        val countKnown=stock.empty || waste.empty
+        val unknownStock=if(stock.back) { if(countKnown) (52-knownCount).coerceAtLeast(1) else 1 } else 0
+        val wasteCards=if(waste.empty) emptyList() else if(stock.empty) List((52-knownCount).coerceAtLeast(0)) { null }+waste.detected?.card else listOf(waste.detected?.card)
+        val fresh=foundations.all { it.rank==0 } && tableau.sumOf { it.faceDownCount }==21 && tableau.sumOf { it.cards.size }==7 && waste.empty
+        val state=GameState(tableau,foundations,StockState(List(unknownStock) { null },countKnown=countKnown,redealCountKnown=fresh),WasteState(wasteCards),
             (cards.map { it.confidence }+stock.confidence+waste.confidence).minOrNull() ?: 0f)
         errors.addAll(RuleValidator().errors(state))
         return VisionResult(if(errors.isEmpty()) ObservedGameState(state,System.currentTimeMillis()) else null,cards,board,errors)

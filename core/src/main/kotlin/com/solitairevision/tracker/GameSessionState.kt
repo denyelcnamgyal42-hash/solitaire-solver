@@ -10,6 +10,7 @@ class SessionTracker(private val rules: GameRules = GameRules()) {
     var session=GameSessionState(); private set
     private val history=linkedSetOf<String>()
     private var pending: GameState?=null
+    private val stockTracker=StockTracker(rules)
     val visited: Set<String> get() = history.toSet()
     fun reset() { session=GameSessionState(); history.clear(); pending=null }
     fun recommend(move: RecommendedMove) { session=session.copy(recommendation=move) }
@@ -42,7 +43,7 @@ class SessionTracker(private val rules: GameRules = GameRules()) {
         return session
     }
     private fun adopt(now: GameState,message: String): GameSessionState {
-        session=GameSessionState(now,message=message); return session
+        session=GameSessionState(stockTracker.synchronize(now),message=message); return session
     }
     private fun reconcile(before: GameState,move: Move,now: GameState): GameState? {
         var expected=StateTransition(RuleValidator(rules)).apply(before,move)
@@ -51,12 +52,8 @@ class SessionTracker(private val rules: GameRules = GameRules()) {
             if(actual.faceDownCount!=col.faceDownCount-1 || actual.cards.size!=1) return null
             expected=expected.copy(tableau=expected.tableau.toMutableList().also { it[move.source]=actual },requiresObservation=false)
         }
-        if(move.type==MoveType.DRAW_STOCK) {
-            if(now.waste.top==null || now.waste.top==before.waste.top) return null
-            val known=expected.waste.top
-            if(known!=null && known!=now.waste.top) return null
-            expected=expected.copy(waste=WasteState(expected.waste.cards.dropLast(1)+now.waste.top),requiresObservation=false)
-        }
+        if(move.type==MoveType.DRAW_STOCK && (now.waste.top==null || now.waste.top==before.waste.top)) return null
+        expected=stockTracker.afterMove(before,move,expected,now) ?: return null
         // Many Klondike apps flip the newly exposed card as part of the player's move.
         val columns=expected.tableau.toMutableList()
         for(i in columns.indices) {
