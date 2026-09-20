@@ -7,6 +7,15 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class StockTest {
+    @Test fun playingWasteStopsSearchAtUnknownNewTop() {
+        val before=GameState(waste=WasteState(listOf(null,c(1))))
+        val move=Move(MoveType.WASTE_TO_FOUNDATION)
+        val predicted=StateTransition().apply(before,move)
+        assertTrue(predicted.requiresObservation)
+        val observed=predicted.copy(waste=WasteState(listOf(c(8))),requiresObservation=false)
+        val after=StockTracker().afterMove(before,move,predicted,observed)!!
+        assertFalse(after.requiresObservation); assertEquals(c(8),after.waste.top)
+    }
     @Test fun learnsWholeDrawOneCycleAndRetainsOrderAfterRedeal() {
         val sequence=listOf(c(6,Suit.DIAMONDS),c(9,Suit.HEARTS),c(7,Suit.DIAMONDS),c(4,Suit.DIAMONDS))
         val tracker=SessionTracker()

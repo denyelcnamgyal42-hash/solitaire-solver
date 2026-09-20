@@ -1,10 +1,11 @@
 package com.solitairevision.vision
 
 import android.graphics.Rect
+import kotlin.math.roundToInt
 
 data class NormalizedRect(val left: Float, val top: Float, val right: Float, val bottom: Float) {
     init { require(left >= 0 && top >= 0 && right <= 1 && bottom <= 1 && right > left && bottom > top) }
-    fun pixels(width: Int, height: Int): Rect = Rect((left*width).toInt(),(top*height).toInt(),(right*width).toInt().coerceAtMost(width),(bottom*height).toInt().coerceAtMost(height))
+    fun pixels(width: Int, height: Int): Rect = Rect((left*width).roundToInt(),(top*height).roundToInt(),(right*width).roundToInt().coerceAtMost(width),(bottom*height).roundToInt().coerceAtMost(height))
     fun inside(parent: NormalizedRect) = NormalizedRect(parent.left + left*(parent.right-parent.left), parent.top + top*(parent.bottom-parent.top),
         parent.left + right*(parent.right-parent.left), parent.top + bottom*(parent.bottom-parent.top))
 }

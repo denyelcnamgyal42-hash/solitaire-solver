@@ -29,10 +29,10 @@ class ScreenCaptureService: Service() {
     private var reader: ImageReader?=null
     private var processor: FrameProcessor?=null
     private var overlay: AssistantOverlay?=null
-    private var settings=AppSettings()
+    @Volatile private var settings=AppSettings()
     private val busy=AtomicBoolean(false)
     private var lastFrame=0L
-    private var closing=false
+    @Volatile private var closing=false
     private val callback=object: MediaProjection.Callback() {
         override fun onStop() { stopSelf() }
         override fun onCapturedContentResize(width: Int,height: Int) {
@@ -91,6 +91,7 @@ class ScreenCaptureService: Service() {
             val image=runCatching { source.acquireLatestImage() }.getOrNull() ?: return@setOnImageAvailableListener
             try {
                 val now=SystemClock.elapsedRealtime()
+                if(AssistantRuntime.paused.value && !AssistantRuntime.capturePreview) return@setOnImageAvailableListener
                 if(closing || now-lastFrame<1000L/settings.scanHz || !busy.compareAndSet(false,true)) return@setOnImageAvailableListener
                 lastFrame=now
                 val plane=image.planes[0]

@@ -19,7 +19,9 @@ class FrameProcessor(context: Context): AutoCloseable {
     private var parsed=false
     private var rules=GameRules()
     private var tracker=SessionTracker(rules)
-    fun process(frame: Bitmap, settings: AppSettings) {
+    private val recorder=SessionRecorder(context)
+    fun process(frame: Bitmap, settings: AppSettings, manualPreview: Boolean = false) {
+        if(AssistantRuntime.uiVisible && !manualPreview) return
         if(AssistantRuntime.reset || settings.rules!=rules) {
             rules=settings.rules; tracker=SessionTracker(rules); parsed=false; previous=null
             AssistantRuntime.reset=false; AssistantRuntime.rescan=true
@@ -33,19 +35,19 @@ class FrameProcessor(context: Context): AutoCloseable {
             AssistantRuntime.debug.value=DebugSnapshot("Screen capture is blocked by the source application.")
             previous=null; parsed=false; return
         }
-        if(AssistantRuntime.paused.value || !AssistantRuntime.captureVisible.value) return
+        if(!manualPreview && (AssistantRuntime.paused.value || !AssistantRuntime.captureVisible.value)) return
         val board=crop(frame,settings.geometry.board)
-        val small=Bitmap.createScaledBitmap(board,32,48,true)
-        val pixels=IntArray(32*48); small.getPixels(pixels,0,32,0,0,32,48)
+        val small=Bitmap.createScaledBitmap(board,128,192,true)
+        val pixels=IntArray(128*192); small.getPixels(pixels,0,128,0,0,128,192)
         if(small!==board) small.recycle()
         if(board!==frame) board.recycle()
         val old=previous
-        val changed=old==null || pixels.indices.count { colorDifference(pixels[it],old[it])>35 }>pixels.size*.01
+        val changed=old==null || pixels.indices.count { colorDifference(pixels[it],old[it])>20 }>=2
         previous=pixels
         if(changed) { stable=0; parsed=false; AssistantRuntime.debug.value=DebugSnapshot("Board changing — waiting for a stable frame") }
         else stable++
         if(AssistantRuntime.rescan) { parsed=false; AssistantRuntime.rescan=false }
-        if(stable<1 || parsed) return
+        if((stable<2 && !manualPreview) || parsed) return
         parsed=true
         val result=parser.parse(frame,settings.geometry,settings.threshold)
         if(!result.safe) {
@@ -66,6 +68,8 @@ class FrameProcessor(context: Context): AutoCloseable {
             "$card: ${FoundationSafety.explain(card,state)}"
         }
         AssistantRuntime.debug.value=DebugSnapshot(if(state.won) "Game complete" else session.message,result,state,recommendation,legal,rejected,session.moveConfirmed)
+        if(settings.recordSessions) recorder.append(ReplayRecord(timestamp=System.currentTimeMillis(),state=state,rules=rules,
+            searchDepth=settings.searchDepth,threshold=settings.threshold,avoidedStates=tracker.visited,recommendation=recommendation,playerMoveConfirmed=session.moveConfirmed))
     }
     private fun colorDifference(a: Int,b: Int)=abs((a shr 16 and 255)-(b shr 16 and 255))+abs((a shr 8 and 255)-(b shr 8 and 255))+abs((a and 255)-(b and 255))
     override fun close() { templates.close() }

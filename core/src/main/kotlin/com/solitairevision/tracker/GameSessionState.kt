@@ -22,7 +22,11 @@ class SessionTracker(private val rules: GameRules = GameRules()) {
         }
         val before=session.state
         if(before==null) return adopt(now,"Session started")
-        if(visibleEqual(before,now)) { session=session.copy(rescanRequired=false,moveConfirmed=false); return session }
+        if(Suit.entries.any { now.foundation(it)<before.foundation(it) }) {
+            session=session.copy(rescanRequired=true,moveConfirmed=false,message="Foundation regressed. Rescan, or Reset Game if this is a new deal.")
+            return session
+        }
+        if(visibleEqual(before,now)) { session=session.copy(state=before.copy(confidence=now.confidence),rescanRequired=false,moveConfirmed=false); return session }
         val candidates=MoveGenerator(RuleValidator(rules)).generate(before).mapNotNull { move ->
             reconcile(before,move,now)?.let { move to it }
         }

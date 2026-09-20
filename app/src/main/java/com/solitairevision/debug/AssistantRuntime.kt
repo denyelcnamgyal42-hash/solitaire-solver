@@ -13,6 +13,7 @@ object AssistantRuntime {
     val running=MutableStateFlow(false)
     val paused=MutableStateFlow(false)
     val captureVisible=MutableStateFlow(true)
+    @Volatile var uiVisible=false
     @Volatile var rescan=true
     @Volatile var capturePreview=false
     @Volatile var reset=false

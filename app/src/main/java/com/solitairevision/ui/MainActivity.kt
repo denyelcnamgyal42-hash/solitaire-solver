@@ -25,9 +25,18 @@ import android.media.projection.MediaProjectionManager
 import android.os.Build
 import android.Manifest
 import com.solitairevision.capture.ScreenCaptureService
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import android.content.pm.PackageManager
 
 class MainActivity : ComponentActivity() {
-    private val notificationPermission=registerForActivityResult(ActivityResultContracts.RequestPermission()) { }
+    private val exportReplay=registerForActivityResult(ActivityResultContracts.CreateDocument("application/x-ndjson")) { uri ->
+        if(uri!=null) lifecycleScope.launch(kotlinx.coroutines.Dispatchers.IO) {
+            runCatching { contentResolver.openOutputStream(uri)?.bufferedWriter()?.use { it.write(com.solitairevision.debug.SessionRecorder(this@MainActivity).export()) } }
+        }
+    }
+    private val notificationPermission=registerForActivityResult(ActivityResultContracts.RequestPermission()) { launchProjection() }
+    private fun launchProjection() { capturePermission.launch(getSystemService(MediaProjectionManager::class.java).createScreenCaptureIntent()) }
     private val capturePermission=registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
         if(result.resultCode==RESULT_OK && result.data!=null) startForegroundService(Intent(this,ScreenCaptureService::class.java).putExtra("consent",result.data))
         else AssistantRuntime.debug.value=com.solitairevision.debug.DebugSnapshot("Screen capture consent was not granted")
@@ -53,10 +62,10 @@ class MainActivity : ComponentActivity() {
                         { lifecycleScope.launch { kotlinx.coroutines.delay(3000); AssistantRuntime.capturePreview=true } },
                         { frame?.let { image -> lifecycleScope.launch(kotlinx.coroutines.Dispatchers.Default) {
                             com.solitairevision.capture.FrameProcessor(this@MainActivity).use { processor ->
-                                AssistantRuntime.rescan=true; processor.process(image,settings); processor.process(image,settings)
+                                AssistantRuntime.rescan=true; processor.process(image,settings,true); processor.process(image,settings,true)
                             }
                         } } })
-                    else -> Column(Modifier.padding(16.dp),verticalArrangement=Arrangement.spacedBy(12.dp)) {
+                    else -> Column(Modifier.padding(16.dp).verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(12.dp)) {
                         Text("Solitaire Vision Assistant",style=MaterialTheme.typography.headlineMedium)
                         Text("Observation only. Make every move yourself.")
                         Text("Overlay: ${if(Settings.canDrawOverlays(this@MainActivity)) "granted" else "permission required"}")
@@ -68,15 +77,19 @@ class MainActivity : ComponentActivity() {
                         Button(enabled=!running,onClick={
                             if(!Settings.canDrawOverlays(this@MainActivity)) startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION,Uri.parse("package:$packageName")))
                             else {
-                                if(Build.VERSION.SDK_INT>=33) notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
-                                capturePermission.launch(getSystemService(MediaProjectionManager::class.java).createScreenCaptureIntent())
+                                if(Build.VERSION.SDK_INT>=33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)!=PackageManager.PERMISSION_GRANTED) notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+                                else launchProjection()
                             }
                         }) { Text("Start Assistant") }
                         Button(enabled=running,onClick={stopService(Intent(this@MainActivity,ScreenCaptureService::class.java))}) { Text("Stop Assistant") }
                         Button(onClick={AssistantRuntime.reset=true}) { Text("Reset Game") }
+                        TextButton(onClick={exportReplay.launch("solitaire-observations.jsonl")}) { Text("Export card-only replay") }
+                        TextButton(onClick={lifecycleScope.launch(kotlinx.coroutines.Dispatchers.IO) { com.solitairevision.debug.SessionRecorder(this@MainActivity).clear() }}) { Text("Delete local replays") }
                     }
                 }
             } } }
         }
     }
+    override fun onStart() { super.onStart(); AssistantRuntime.uiVisible=true }
+    override fun onStop() { AssistantRuntime.uiVisible=false; super.onStop() }
 }

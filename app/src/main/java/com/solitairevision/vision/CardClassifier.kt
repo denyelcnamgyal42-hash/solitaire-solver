@@ -30,7 +30,7 @@ class TemplateBank : AutoCloseable {
             val best=candidates.firstOrNull() ?: return SymbolMatch(null,0f)
             val runner=candidates.firstOrNull { it.first.substringBefore("__") != best.first.substringBefore("__") }?.second ?: 0f
             // Ambiguous ranks/suits never pass, even if both correlations are high.
-            SymbolMatch(best.first.substringBefore("__"),if(best.second-runner<.04f) best.second.coerceAtMost(.79f) else best.second.coerceIn(0f,1f))
+            SymbolMatch(best.first.substringBefore("__"),(if(best.second-runner<.04f) best.second.coerceAtMost(.79f) else best.second).coerceIn(0f,1f))
         } finally { query.release(); result.release() }
     }
     override fun close() { images.values.forEach { it.release() }; images.clear() }
@@ -54,7 +54,7 @@ class CardClassifier(private val bank: TemplateBank) {
     fun slot(bitmap: Bitmap)=bank.match(bitmap,"slot_")
     fun classify(frame: Bitmap, rect: Rect, geometry: BoardGeometry, label: String): DetectedCard {
         if(rect.left<0 || rect.top<0 || rect.right>frame.width || rect.bottom>frame.height || rect.width()<8 || rect.height()<8) return DetectedCard(null,0f,rect,label)
-        val card=Bitmap.createBitmap(frame,rect.left,rect.top,rect.width(),rect.height())
+        val card=copyRegion(frame,rect)
         val rankBitmap=crop(card,geometry.rank); val suitBitmap=crop(card,geometry.suit)
         return try {
             val rank=RankClassifier(bank).classify(rankBitmap); val suit=SuitClassifier(bank).classify(suitBitmap)
@@ -75,5 +75,9 @@ class CardClassifier(private val bank: TemplateBank) {
 }
 fun crop(bitmap: Bitmap, rect: NormalizedRect): Bitmap {
     val p=rect.pixels(bitmap.width,bitmap.height)
-    return Bitmap.createBitmap(bitmap,p.left,p.top,p.width().coerceAtLeast(1),p.height().coerceAtLeast(1))
+    return copyRegion(bitmap,p)
+}
+fun copyRegion(bitmap: Bitmap,rect: Rect): Bitmap {
+    val result=Bitmap.createBitmap(bitmap,rect.left,rect.top,rect.width().coerceAtLeast(1),rect.height().coerceAtLeast(1))
+    return if(result===bitmap) bitmap.copy(Bitmap.Config.ARGB_8888,false) else result
 }

@@ -41,6 +41,8 @@ class StateTransition(private val validator: RuleValidator = RuleValidator()) {
         val index = cycle.cards.indexOf(state.waste.top)
         val nextCycle = cycle.copy(cards = cycle.cards.filterNot { it == state.waste.top },
             currentIndex = (cycle.currentIndex - if (index in 0 until cycle.currentIndex) 1 else 0).coerceAtLeast(0))
-        return state.copy(waste = WasteState(state.waste.cards.dropLast(1)), stock = state.stock.copy(knownCycle = nextCycle))
+        val remaining=state.waste.cards.dropLast(1)
+        return state.copy(waste = WasteState(remaining), stock = state.stock.copy(knownCycle = nextCycle),
+            requiresObservation=remaining.isNotEmpty() && remaining.last()==null)
     }
 }

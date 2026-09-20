@@ -7,6 +7,18 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class SessionTest {
+    @Test fun foundationRegressionNeverAcceptedWithoutReset() {
+        val tracker=SessionTracker()
+        val before=GameState(foundations=Suit.entries.map { Foundation(it,1) })
+        tracker.observe(ObservedGameState(before,1))
+        repeat(3) { assertTrue(tracker.observe(ObservedGameState(GameState(),2L+it)).rescanRequired) }
+        assertEquals(1,tracker.session.state!!.foundation(Suit.SPADES))
+        tracker.reset(); assertFalse(tracker.observe(ObservedGameState(GameState(),6)).rescanRequired)
+    }
+    @Test fun unchangedCardsRetainLatestVisionConfidence() {
+        val tracker=SessionTracker(); tracker.observe(ObservedGameState(GameState(),0))
+        assertEquals(.82f,tracker.observe(ObservedGameState(GameState(confidence=.82f),1)).state!!.confidence)
+    }
     @Test fun confirmsManualMove() {
         val tracker=SessionTracker()
         val before=board(TableauColumn(1,listOf(c(7))),TableauColumn(cards=listOf(c(8,Suit.HEARTS))))

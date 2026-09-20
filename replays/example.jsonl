@@ -1,0 +1,1 @@
+{"timestamp":0,"state":{"tableau":[{"cards":[{"rank":"ACE","suit":"SPADES"}]},{},{},{},{},{},{}]},"rules":{},"searchDepth":1,"threshold":0.92,"recommendation":{"move":{"type":"TABLEAU_TO_FOUNDATION","source":0},"visionConfidence":1.0,"solverConfidence":0.85,"reasonCode":"SAFE_FOUNDATION_ADVANCE","score":137},"playerMoveConfirmed":false}

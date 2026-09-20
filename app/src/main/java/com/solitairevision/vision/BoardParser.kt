@@ -9,7 +9,7 @@ import kotlin.math.abs
 data class SlotResult(val detected: DetectedCard?, val back: Boolean, val empty: Boolean, val confidence: Float)
 class StockWasteDetector(private val classifier: CardClassifier) {
     fun detect(frame: Bitmap, roi: Rect, geometry: BoardGeometry, label: String): SlotResult {
-        val image=Bitmap.createBitmap(frame,roi.left,roi.top,roi.width(),roi.height())
+        val image=copyRegion(frame,roi)
         val slot=try { classifier.slot(image) } finally { image.recycle() }
         val card=classifier.classify(frame,roi,geometry,label)
         if(card.confidence>=.80f && card.card!=null && card.confidence>slot.confidence) return SlotResult(card,false,false,card.confidence)
@@ -61,14 +61,19 @@ class BoardParser(private val classifier: CardClassifier) {
         if(!geometry.calibrated) errors.add("Calibration required")
         if(geometry.frameAspect>0 && abs(frame.width.toFloat()/frame.height-geometry.frameAspect)>.02f) errors.add("Capture size/orientation changed: recalibrate")
         if(classifier.missing.isNotEmpty()) errors.add("Missing templates: ${classifier.missing.joinToString()}")
+        if(frame.width>=frame.height) errors.add("Portrait capture required")
+        if(geometry.regions().any { (_,r) -> val p=r.inside(geometry.board).pixels(frame.width,frame.height); p.width()<8 || p.height()<8 }) errors.add("Calibration contains a region smaller than 8 pixels")
+        if(geometry.tableau.any { r -> val p=r.inside(geometry.board).pixels(frame.width,frame.height); p.height()<p.width()*geometry.cardAspect }) errors.add("Tableau crop must fit a full card")
         if(errors.isNotEmpty()) return VisionResult(null,cards,board,errors)
         fun roi(r: NormalizedRect)=r.inside(geometry.board).pixels(frame.width,frame.height)
         val slots=StockWasteDetector(classifier)
         val tableau=geometry.tableau.mapIndexed { i,r -> TableauDetector(classifier,slots).detect(frame,roi(r),geometry,i,cards,errors) }
         val foundationDetector=FoundationDetector(slots)
+        val foundationConfidence=mutableListOf<Float>()
         val foundations=geometry.foundations.mapIndexed { i,r ->
             val result=foundationDetector.detect(frame,roi(r),geometry,"foundation ${i+1}")
             result.detected?.let { cards.add(it) }
+            foundationConfidence.add(result.confidence)
             if(!result.empty && result.detected?.card?.suit!=Suit.entries[i]) errors.add("Foundation ${i+1}: suit/order ambiguous")
             if(result.confidence<threshold) errors.add("Foundation ${i+1}: low confidence")
             Foundation(Suit.entries[i],result.detected?.card?.rank?.value ?: 0)
@@ -86,8 +91,9 @@ class BoardParser(private val classifier: CardClassifier) {
         val wasteCards=if(waste.empty) emptyList() else if(stock.empty) List((52-knownCount).coerceAtLeast(0)) { null }+waste.detected?.card else listOf(waste.detected?.card)
         val fresh=foundations.all { it.rank==0 } && tableau.sumOf { it.faceDownCount }==21 && tableau.sumOf { it.cards.size }==7 && waste.empty
         val state=GameState(tableau,foundations,StockState(List(unknownStock) { null },countKnown=countKnown,redealCountKnown=fresh),WasteState(wasteCards),
-            (cards.map { it.confidence }+stock.confidence+waste.confidence).minOrNull() ?: 0f)
+            (cards.map { it.confidence }+foundationConfidence+stock.confidence+waste.confidence).minOrNull() ?: 0f)
         errors.addAll(RuleValidator().errors(state))
+        if(stock.empty && waste.empty && knownCount!=52) errors.add("Deck count inconsistent: $knownCount cards accounted for")
         return VisionResult(if(errors.isEmpty()) ObservedGameState(state,System.currentTimeMillis()) else null,cards,board,errors)
     }
 }

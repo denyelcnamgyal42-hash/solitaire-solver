@@ -28,7 +28,7 @@ class StockTracker(private val rules: GameRules = GameRules()) {
         // Playing the waste can uncover a previously unobserved card (especially draw-3).
         if(move.type in listOf(MoveType.WASTE_TO_TABLEAU,MoveType.WASTE_TO_FOUNDATION) && result.waste.cards.isNotEmpty() && result.waste.top==null) {
             val top=observed.waste.top ?: return null
-            result=result.copy(waste=WasteState(result.waste.cards.dropLast(1)+top))
+            result=result.copy(waste=WasteState(result.waste.cards.dropLast(1)+top),requiresObservation=false)
         }
         return synchronize(result)
     }

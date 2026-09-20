@@ -4,3 +4,8 @@ dependencies {
     implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.8.0")
     testImplementation("junit:junit:4.13.2")
 }
+tasks.register<JavaExec>("replay") {
+    classpath = sourceSets["main"].runtimeClasspath
+    mainClass.set("com.solitairevision.debug.ReplayKt")
+    args(rootProject.file(providers.gradleProperty("replayFile").getOrElse("replays/example.jsonl")).absolutePath)
+}
