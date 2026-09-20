@@ -21,8 +21,17 @@ import com.solitairevision.persistence.*
 import com.solitairevision.debug.AssistantRuntime
 import kotlinx.coroutines.launch
 import org.opencv.android.OpenCVLoader
+import android.media.projection.MediaProjectionManager
+import android.os.Build
+import android.Manifest
+import com.solitairevision.capture.ScreenCaptureService
 
 class MainActivity : ComponentActivity() {
+    private val notificationPermission=registerForActivityResult(ActivityResultContracts.RequestPermission()) { }
+    private val capturePermission=registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+        if(result.resultCode==RESULT_OK && result.data!=null) startForegroundService(Intent(this,ScreenCaptureService::class.java).putExtra("consent",result.data))
+        else AssistantRuntime.debug.value=com.solitairevision.debug.DebugSnapshot("Screen capture consent was not granted")
+    }
     private val importer=registerForActivityResult(ActivityResultContracts.GetContent()) { uri ->
         if(uri!=null) runCatching { contentResolver.openInputStream(uri)?.use { AssistantRuntime.preview.value=BitmapFactory.decodeStream(it) } }
     }
@@ -48,6 +57,16 @@ class MainActivity : ComponentActivity() {
                         Text("Calibration: ${if(settings.geometry.calibrated) "saved" else "required"}")
                         Text("Vision templates: ${assets.list("card_templates").orEmpty().count { it.endsWith(".png") }} PNG files")
                         Button(onClick={startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION,Uri.parse("package:$packageName")))}) { Text("Grant overlay permission") }
+                        val running by AssistantRuntime.running.collectAsState()
+                        Text(AssistantRuntime.debug.collectAsState().value.status)
+                        Button(enabled=!running,onClick={
+                            if(!Settings.canDrawOverlays(this@MainActivity)) startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION,Uri.parse("package:$packageName")))
+                            else {
+                                if(Build.VERSION.SDK_INT>=33) notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+                                capturePermission.launch(getSystemService(MediaProjectionManager::class.java).createScreenCaptureIntent())
+                            }
+                        }) { Text("Start Assistant") }
+                        Button(enabled=running,onClick={stopService(Intent(this@MainActivity,ScreenCaptureService::class.java))}) { Text("Stop Assistant") }
                         Button(onClick={AssistantRuntime.reset=true}) { Text("Reset Game") }
                     }
                 }

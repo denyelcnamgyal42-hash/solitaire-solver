@@ -1,0 +1,46 @@
+package com.solitairevision.capture
+
+import android.content.Context
+import android.graphics.Bitmap
+import com.solitairevision.debug.*
+import com.solitairevision.persistence.AppSettings
+import com.solitairevision.vision.*
+import kotlin.math.abs
+
+class FrameProcessor(context: Context): AutoCloseable {
+    private val templates=TemplateBank().apply { load(context.assets) }
+    private val parser=BoardParser(CardClassifier(templates))
+    private val validator=FrameValidator()
+    private var previous: IntArray?=null
+    private var stable=0
+    private var parsed=false
+    fun process(frame: Bitmap, settings: AppSettings) {
+        if(AssistantRuntime.capturePreview) {
+            AssistantRuntime.capturePreview=false
+            // Keep only an explicitly requested preview, never write screen pixels to disk.
+            AssistantRuntime.preview.value=frame.copy(Bitmap.Config.ARGB_8888,false)
+        }
+        if(validator.blocked(frame)) {
+            AssistantRuntime.debug.value=DebugSnapshot("Screen capture is blocked by the source application.")
+            previous=null; parsed=false; return
+        }
+        if(AssistantRuntime.paused.value) return
+        val board=crop(frame,settings.geometry.board)
+        val small=Bitmap.createScaledBitmap(board,32,48,true)
+        val pixels=IntArray(32*48); small.getPixels(pixels,0,32,0,0,32,48)
+        if(small!==board) small.recycle()
+        if(board!==frame) board.recycle()
+        val old=previous
+        val changed=old==null || pixels.indices.count { colorDifference(pixels[it],old[it])>35 }>pixels.size*.01
+        previous=pixels
+        if(changed) { stable=0; parsed=false; AssistantRuntime.debug.value=DebugSnapshot("Board changing — waiting for a stable frame") }
+        else stable++
+        if(AssistantRuntime.rescan) { parsed=false; AssistantRuntime.rescan=false }
+        if(stable<1 || parsed) return
+        parsed=true
+        val result=parser.parse(frame,settings.geometry,settings.threshold)
+        AssistantRuntime.debug.value=DebugSnapshot(if(result.safe) "Board recognized" else "RESCAN REQUIRED: ${result.errors.joinToString("; ")}",vision=result,state=result.observation?.state)
+    }
+    private fun colorDifference(a: Int,b: Int)=abs((a shr 16 and 255)-(b shr 16 and 255))+abs((a shr 8 and 255)-(b shr 8 and 255))+abs((a and 255)-(b and 255))
+    override fun close() { templates.close() }
+}
