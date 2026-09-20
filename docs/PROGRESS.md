@@ -21,3 +21,5 @@ Milestone 7: session tracking confirms observed legal moves, handles auto-flips 
 Milestone 8: compact WindowManager overlay with bounded dragging, folding, rescan, pause/resume, confidence and persisted position. Only overlay bounds receive touches. Build and 18 core tests passed.
 
 Milestone 9: stock cycle reconstruction, unknown draw-3 slots, mid-cycle count uncertainty, removals/index updates and finite-redeal protection. Fixed empty-cycle metadata regression found by session tests. Build and 24 core tests passed.
+
+Milestone 10: stable frames now feed parsing, session/stock tracking, confidence-gated search, overlay, and detailed Compose debugging. Settings/reset/rescan connect to the pipeline. Build and 24 core tests passed; real-game end-to-end validation awaits artwork samples.

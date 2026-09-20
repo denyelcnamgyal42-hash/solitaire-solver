@@ -6,6 +6,9 @@ import com.solitairevision.debug.*
 import com.solitairevision.persistence.AppSettings
 import com.solitairevision.vision.*
 import kotlin.math.abs
+import com.solitairevision.domain.*
+import com.solitairevision.solver.*
+import com.solitairevision.tracker.SessionTracker
 
 class FrameProcessor(context: Context): AutoCloseable {
     private val templates=TemplateBank().apply { load(context.assets) }
@@ -14,7 +17,13 @@ class FrameProcessor(context: Context): AutoCloseable {
     private var previous: IntArray?=null
     private var stable=0
     private var parsed=false
+    private var rules=GameRules()
+    private var tracker=SessionTracker(rules)
     fun process(frame: Bitmap, settings: AppSettings) {
+        if(AssistantRuntime.reset || settings.rules!=rules) {
+            rules=settings.rules; tracker=SessionTracker(rules); parsed=false; previous=null
+            AssistantRuntime.reset=false; AssistantRuntime.rescan=true
+        }
         if(AssistantRuntime.capturePreview) {
             AssistantRuntime.capturePreview=false
             // Keep only an explicitly requested preview, never write screen pixels to disk.
@@ -24,7 +33,7 @@ class FrameProcessor(context: Context): AutoCloseable {
             AssistantRuntime.debug.value=DebugSnapshot("Screen capture is blocked by the source application.")
             previous=null; parsed=false; return
         }
-        if(AssistantRuntime.paused.value) return
+        if(AssistantRuntime.paused.value || !AssistantRuntime.captureVisible.value) return
         val board=crop(frame,settings.geometry.board)
         val small=Bitmap.createScaledBitmap(board,32,48,true)
         val pixels=IntArray(32*48); small.getPixels(pixels,0,32,0,0,32,48)
@@ -39,7 +48,24 @@ class FrameProcessor(context: Context): AutoCloseable {
         if(stable<1 || parsed) return
         parsed=true
         val result=parser.parse(frame,settings.geometry,settings.threshold)
-        AssistantRuntime.debug.value=DebugSnapshot(if(result.safe) "Board recognized" else "RESCAN REQUIRED: ${result.errors.joinToString("; ")}",vision=result,state=result.observation?.state)
+        if(!result.safe) {
+            AssistantRuntime.debug.value=DebugSnapshot("RESCAN REQUIRED: ${result.errors.joinToString("; ")}",vision=result)
+            return
+        }
+        val session=tracker.observe(result.observation!!)
+        if(session.rescanRequired) {
+            AssistantRuntime.debug.value=DebugSnapshot("RESCAN REQUIRED: ${session.message}",vision=result)
+            AssistantRuntime.rescan=true; return
+        }
+        val state=session.state!!
+        val recommendation=MoveAdvisor(rules).advise(state,settings.searchDepth,settings.threshold,tracker.visited)
+        tracker.recommend(recommendation)
+        val legal=MoveGenerator(RuleValidator(rules)).generate(state)
+        val rejected=legal.filter { it.type==MoveType.TABLEAU_TO_FOUNDATION || it.type==MoveType.WASTE_TO_FOUNDATION }.map { move ->
+            val card=if(move.type==MoveType.WASTE_TO_FOUNDATION) state.waste.top!! else state.tableau[move.source].top!!
+            "$card: ${FoundationSafety.explain(card,state)}"
+        }
+        AssistantRuntime.debug.value=DebugSnapshot(if(state.won) "Game complete" else session.message,result,state,recommendation,legal,rejected,session.moveConfirmed)
     }
     private fun colorDifference(a: Int,b: Int)=abs((a shr 16 and 255)-(b shr 16 and 255))+abs((a shr 8 and 255)-(b shr 8 and 255))+abs((a and 255)-(b and 255))
     override fun close() { templates.close() }

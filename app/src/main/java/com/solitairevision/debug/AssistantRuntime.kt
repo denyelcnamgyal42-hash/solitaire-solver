@@ -12,6 +12,7 @@ object AssistantRuntime {
     val preview=MutableStateFlow<Bitmap?>(null)
     val running=MutableStateFlow(false)
     val paused=MutableStateFlow(false)
+    val captureVisible=MutableStateFlow(true)
     @Volatile var rescan=true
     @Volatile var capturePreview=false
     @Volatile var reset=false

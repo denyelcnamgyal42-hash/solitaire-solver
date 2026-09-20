@@ -49,7 +49,13 @@ class MainActivity : ComponentActivity() {
                     "Calibration" -> CalibrationScreen(frame,settings.geometry,{importer.launch("image/*")},{lifecycleScope.launch { kotlinx.coroutines.delay(3000); AssistantRuntime.capturePreview=true }},
                         { lifecycleScope.launch { store.save(settings.copy(geometry=it)); AssistantRuntime.rescan=true } })
                     "Settings" -> SettingsScreen(settings) { lifecycleScope.launch { store.save(it); AssistantRuntime.reset=true } }
-                    "Debug" -> Text("${AssistantRuntime.debug.collectAsState().value}",Modifier.padding(16.dp))
+                    "Debug" -> DebugScreen(AssistantRuntime.debug.collectAsState().value,frame,
+                        { lifecycleScope.launch { kotlinx.coroutines.delay(3000); AssistantRuntime.capturePreview=true } },
+                        { frame?.let { image -> lifecycleScope.launch(kotlinx.coroutines.Dispatchers.Default) {
+                            com.solitairevision.capture.FrameProcessor(this@MainActivity).use { processor ->
+                                AssistantRuntime.rescan=true; processor.process(image,settings); processor.process(image,settings)
+                            }
+                        } } })
                     else -> Column(Modifier.padding(16.dp),verticalArrangement=Arrangement.spacedBy(12.dp)) {
                         Text("Solitaire Vision Assistant",style=MaterialTheme.typography.headlineMedium)
                         Text("Observation only. Make every move yourself.")

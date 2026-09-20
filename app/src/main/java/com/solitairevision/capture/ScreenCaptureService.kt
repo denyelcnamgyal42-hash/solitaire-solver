@@ -43,6 +43,7 @@ class ScreenCaptureService: Service() {
             }
         }
         override fun onCapturedContentVisibilityChanged(isVisible: Boolean) {
+            AssistantRuntime.captureVisible.value=isVisible
             if(!isVisible) AssistantRuntime.debug.value=DebugSnapshot("Selected application is not visible")
             AssistantRuntime.rescan=true
         }
@@ -76,6 +77,7 @@ class ScreenCaptureService: Service() {
             display=projection!!.createVirtualDisplay("Solitaire observation",bounds.width(),bounds.height(),metrics.densityDpi,
                 DisplayManager.VIRTUAL_DISPLAY_FLAG_AUTO_MIRROR,reader!!.surface,null,handler)
             AssistantRuntime.running.value=true; AssistantRuntime.paused.value=false
+            AssistantRuntime.captureVisible.value=true
             AssistantRuntime.debug.value=DebugSnapshot("Capture active — return to Solitaire")
             overlay=AssistantOverlay(this,scope).also { it.show() }
         } catch(e: Exception) {
