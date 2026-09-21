@@ -50,7 +50,7 @@ python -m pip install -r tools/template_builder/requirements.txt
 python -m unittest discover -s tools/template_builder
 ```
 
-Validation includes 42 core JUnit tests, native CV and capture-lifecycle tests, a dead-end device regression, 14 hand-reviewed real-image fixtures, a live-phone fixture, a 100-image corpus audit, a 2× resolution check, the Python tool test, replay CLI, APK build and lint. See [testing](docs/TESTING.md), [target validation](docs/TARGET_VALIDATION.md) and [milestone log](docs/PROGRESS.md) for results and limitations.
+Validation includes 51 core JUnit tests, native CV and capture-lifecycle tests, dead-end and strategy device regressions, 14 hand-reviewed real-image fixtures, a live-phone fixture, a 100-image corpus audit, a 2× resolution check, the Python tool test, replay CLI, APK build and lint. See [testing](docs/TESTING.md), [strategy evaluation](docs/STRATEGY.md), [target validation](docs/TARGET_VALIDATION.md) and [milestone log](docs/PROGRESS.md) for results and limitations.
 
 ## Architecture and rules
 

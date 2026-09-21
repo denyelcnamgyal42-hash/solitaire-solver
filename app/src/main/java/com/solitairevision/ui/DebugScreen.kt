@@ -42,6 +42,16 @@ import com.solitairevision.domain.describe
             Text("Known cycle: ${state.stock.knownCycle.cards.joinToString()}\nComplete: ${state.stock.knownCycle.complete}; index: ${state.stock.knownCycle.currentIndex}; redeals: ${if(state.stock.redealCountKnown)state.stock.redeals else "unknown"}")
             Text("Chosen: ${debug.recommendation?.move?.describe(state)}\nScore: ${debug.recommendation?.score}; reason: ${debug.recommendation?.reasonCode}; prior move confirmed: ${debug.moveConfirmed}")
             if((debug.recommendation?.exhaustedStates ?: 0)>0) Text("Dead-end check exhausted ${debug.recommendation!!.exhaustedStates} configurations, including all legal foundation moves. This conclusion depends on the recognized board and configured rules.")
+            debug.recommendation?.takeIf { it.planSummary.isNotEmpty() }?.let { advice ->
+                Text("${advice.planSummary}\n${advice.searchTransitions} simulated moves; ${if(advice.searchLimited) "bounded search, alternatives remain" else "search finished"}. Replans after every observation.")
+                var position=state
+                val transition=com.solitairevision.solver.StateTransition(com.solitairevision.solver.RuleValidator(debug.rules))
+                Text(advice.plannedMoves.mapIndexed { i,move ->
+                    val description="${i+1}. ${move.describe(position)}"
+                    position=transition.apply(position,move)
+                    description
+                }.joinToString("\n"))
+            }
             Text("Legal moves:\n${debug.legalMoves.joinToString("\n") { it.describe(state) }}")
         }
         Text("Foundation safety:\n${debug.rejected.joinToString("\n")}")

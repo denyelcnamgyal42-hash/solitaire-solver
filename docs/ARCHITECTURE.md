@@ -13,7 +13,7 @@ MainActivity → Android consent → ScreenCaptureService
                                       ↓
        BoardParser → confidence / duplicates / sequence validation
                                       ↓
-          SessionTracker + StockTracker → MoveAdvisor / SearchEngine
+          SessionTracker + StockTracker → MoveAdvisor / StrategicSearchEngine
                                       ↓
               StateFlow → WindowManager overlay + Compose debug
                                       ↓

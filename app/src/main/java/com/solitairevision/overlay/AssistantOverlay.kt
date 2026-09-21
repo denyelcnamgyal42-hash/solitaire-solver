@@ -78,10 +78,11 @@ class AssistantOverlay(private val context: Context,private val scope: Coroutine
                 confidence.text=when {
                     deadEnd -> "No route to uncover hidden cards or win for this recognized board. Rescan to verify."
                     noMove -> "Search found no recommendation. This does not prove the deal is lost."
-                    recommendation!=null -> "Recognition: ${VisionConfidence.of(recommendation.visionConfidence)}"
+                    recommendation!=null -> listOf(recommendation.planSummary,
+                        if(settings.showConfidence) "Recognition: ${VisionConfidence.of(recommendation.visionConfidence)}" else "").filter { it.isNotEmpty() }.joinToString("\n")
                     else -> "Open Debug for details"
                 }
-                confidence.visibility=if((settings.showConfidence || noMove || deadEnd) && !collapsed) View.VISIBLE else View.GONE
+                confidence.visibility=if((settings.showConfidence || noMove || deadEnd || !recommendation?.planSummary.isNullOrEmpty()) && !collapsed) View.VISIBLE else View.GONE
                 if(collapsed) title.text=if(paused) "♠ PAUSED • tap to expand" else "♠ SOLVER • tap to expand"
                 else title.text="♠ SOLVER • drag / tap to fold"
             }

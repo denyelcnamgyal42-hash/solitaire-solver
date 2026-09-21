@@ -10,7 +10,7 @@ class ReplayTest {
     @Test fun cardOnlyRoundTripReproducesAdvisor() {
         val state=board(TableauColumn(2,listOf(c(7))),TableauColumn(cards=listOf(c(8,Suit.HEARTS))))
         val record=ReplayRecord(timestamp=123,state=state,rules=GameRules(),searchDepth=5,threshold=.92f,
-            recommendation=MoveAdvisor().advise(state),playerMoveConfirmed=true)
+            recommendation=MoveAdvisor().advise(state),playerMoveConfirmed=true,advisorVersion=3)
         val json=ReplayCodec.encode(record)
         assertEquals(record,ReplayCodec.decode(json))
         assertEquals(record.recommendation,ReplayCodec.replay(ReplayCodec.decode(json)))

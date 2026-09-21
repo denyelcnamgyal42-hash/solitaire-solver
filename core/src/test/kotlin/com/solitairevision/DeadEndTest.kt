@@ -98,7 +98,7 @@ class DeadEndTest {
     @Test fun replayRetainsLegacyBehaviorAndNewProofEvidence() {
         val state=fixture(86)
         for(version in 1..2) {
-            val recommendation=MoveAdvisor(checkDeadEnds=version==2).advise(state)
+            val recommendation=MoveAdvisor(checkDeadEnds=version==2,strategic=false).advise(state)
             val record=ReplayRecord(timestamp=0,state=state,rules=GameRules(),searchDepth=5,threshold=.92f,
                 recommendation=recommendation,playerMoveConfirmed=false,advisorVersion=version)
             val decoded=ReplayCodec.decode(ReplayCodec.encode(record))

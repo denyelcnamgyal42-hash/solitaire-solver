@@ -59,7 +59,8 @@ import kotlinx.serialization.Serializable
     REVEALS_HIDDEN_CARD, SAFE_FOUNDATION_ADVANCE, CREATES_EMPTY_COLUMN, UNBLOCKS_TABLEAU,
     PLAYS_STOCK_CARD, ONLY_LEGAL_PROGRESS, STOCK_ADVANCE_REQUIRED, UNCERTAIN_OBSERVATION, NO_PROGRESS, EXHAUSTIVE_DEAD_END
 }
-@Serializable data class RecommendedMove(val move: Move, val visionConfidence: Float, val solverConfidence: Float, val reasonCode: ReasonCode, val score: Int = 0, val exhaustedStates: Int = 0)
+@Serializable data class RecommendedMove(val move: Move, val visionConfidence: Float, val solverConfidence: Float, val reasonCode: ReasonCode, val score: Int = 0, val exhaustedStates: Int = 0,
+    val plannedMoves: List<Move> = emptyList(), val planSummary: String = "", val searchTransitions: Int = 0, val searchLimited: Boolean = false)
 @Serializable data class ObservedGameState(val state: GameState, val timestamp: Long, val errors: List<String> = emptyList())
 
 fun Move.describe(state: GameState): String {
