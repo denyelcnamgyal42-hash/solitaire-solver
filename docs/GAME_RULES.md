@@ -2,6 +2,8 @@
 
 Default `GameRules(drawCount=1, maxRedeals=null, kingsOnlyEmpty=true)`.
 
+Target-game confirmation (2026-09-21): the user's in-game rules screenshots confirm a standard 52-card deck, seven tableau columns, suit foundations ascending Ace to King, descending alternating-color tableau sequences, movable single cards/groups, King-led empty-column fills, and unlimited passes through the stock. The user explicitly confirmed that foundation cards cannot return to the tableau. These match the implemented defaults/legality. The displayed stock rule does not specify the draw count; draw-one remains the observed/default setting. No directional right-to-left restriction is stated in the supplied rules.
+
 Seven columns build down by exactly one rank with alternating colors. Only an ordered face-up suffix may move. An empty column accepts a King. A column containing hidden cards and no visible card must be flipped before accepting cards. Flip prediction marks an observation boundary; the hidden card remains unknown until seen.
 
 Four suit foundations build Ace through King. Foundation-to-tableau moves are absent from the move enum, generator and transition engine. Session tracking also rejects decreasing foundation ranks until Reset Game.
