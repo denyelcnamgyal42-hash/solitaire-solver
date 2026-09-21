@@ -37,6 +37,7 @@ class SettingsStore(private val context: Context) {
                 put("tableau",JSONArray(s.geometry.tableau.map { rect(it) })); put("foundations",JSONArray(s.geometry.foundations.map { rect(it) }))
                 put("rank",rect(s.geometry.rank)); put("suit",rect(s.geometry.suit)); put("cardAspect",s.geometry.cardAspect)
                 put("calibrated",s.geometry.calibrated); put("frameAspect",s.geometry.frameAspect)
+                put("hiddenStep",s.geometry.hiddenStepRatio); put("faceUpStep",s.geometry.faceUpStepRatio)
             })
         }
         fun decode(j: JSONObject): AppSettings {
@@ -44,7 +45,8 @@ class SettingsStore(private val context: Context) {
             val geometry=if(g==null) BoardGeometry() else BoardGeometry(rect(g.getJSONArray("board")),
                 List(7) { rect(g.getJSONArray("tableau").getJSONArray(it)) },rect(g.getJSONArray("stock")),rect(g.getJSONArray("waste")),
                 List(4) { rect(g.getJSONArray("foundations").getJSONArray(it)) },rect(g.getJSONArray("rank")),rect(g.getJSONArray("suit")),
-                g.getDouble("cardAspect").toFloat(),g.getBoolean("calibrated"),g.optDouble("frameAspect",0.0).toFloat())
+                g.getDouble("cardAspect").toFloat(),g.getBoolean("calibrated"),g.optDouble("frameAspect",0.0).toFloat(),
+                g.optDouble("hiddenStep").toFloat().takeIf { it.isFinite() && it in .05f..1f },g.optDouble("faceUpStep").toFloat().takeIf { it.isFinite() && it in .05f..1f })
             return AppSettings(geometry,GameRules(j.optInt("draw",1),j.optInt("redeals",-1).takeIf { it>=0 },j.optBoolean("kings",true)),
                 j.optDouble("threshold",.92).toFloat().coerceIn(.80f,1f),j.optInt("hz",2).coerceIn(1,3),j.optInt("depth",5).coerceIn(1,12),
                 j.optBoolean("confidence",true),j.optBoolean("record",false),j.optInt("x",8),j.optInt("y",80))

@@ -71,6 +71,13 @@ class MainActivity : ComponentActivity() {
                         Text("Overlay: ${if(Settings.canDrawOverlays(this@MainActivity)) "granted" else "permission required"}")
                         Text("Calibration: ${if(settings.geometry.calibrated) "saved" else "required"}")
                         Text("Vision templates: ${assets.list("card_templates").orEmpty().count { it.endsWith(".png") }} PNG files")
+                        if(assets.list("").orEmpty().contains("target_profile.json")) TextButton(onClick={
+                            lifecycleScope.launch {
+                                val profile=assets.open("target_profile.json").bufferedReader().use { SettingsStore.decode(org.json.JSONObject(it.readText())) }
+                                store.save(settings.copy(geometry=profile.geometry)); AssistantRuntime.reset=true
+                            }
+                        }) { Text("Use supplied game profile") }
+                        Text("The supplied profile uses portrait Entire screen capture, matching your screenshots.")
                         Button(onClick={startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION,Uri.parse("package:$packageName")))}) { Text("Grant overlay permission") }
                         val running by AssistantRuntime.running.collectAsState()
                         Text(AssistantRuntime.debug.collectAsState().value.status)

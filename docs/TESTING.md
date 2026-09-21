@@ -17,7 +17,7 @@ Core tests cover all rank/color pairings, all foundation progression ranks, 8,78
 
 Device tests load native OpenCV, test exact synthetic symbols and complete synthetic boards, blocked frames, normalized geometry and configuration serialization. `CaptureLifecycleTest` runs on the tested API 35 emulator and exercises the assistant plus system consent UI: start, full-screen consent, background frame, pause/resume overlay, stop. It grants overlay/notification permissions to this app in the test environment; projection consent still goes through Android's dialog. It never launches or taps a Solitaire game. The lifecycle UI test's labels are English and API-35-specific; other Android versions need an adjusted test selector or manual testing.
 
-`ScreenshotSuiteTest` skips until real `vision_samples/cases.json` and referenced screenshots exist. To add one, export/copy verified settings JSON, insert it under the fixture's `settings` property, and list every visible card under `cards`. Do not commit private screenshots.
+`ScreenshotSuiteTest` checks 14 reviewed real screenshots, one doubled-resolution board, and audits the supplied corpus. It skips if the local screenshots are absent (the original JPEGs are deliberately not committed). To add a case, insert verified SettingsStore JSON under `settings` and list every visible card under `cards`. Do not commit private screenshots. Use `docs/TARGET_VALIDATION.md` for the distinction between exact expected-card testing and consistency/confidence auditing.
 
 Reports:
 

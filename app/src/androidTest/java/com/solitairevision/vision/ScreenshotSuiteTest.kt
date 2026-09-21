@@ -10,6 +10,10 @@ import org.junit.Assume.assumeTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.opencv.android.OpenCVLoader
+import android.graphics.Bitmap
+import com.solitairevision.solver.RuleValidator
+import org.json.JSONObject
+import java.io.File
 
 @RunWith(AndroidJUnit4::class)
 class ScreenshotSuiteTest {
@@ -20,6 +24,7 @@ class ScreenshotSuiteTest {
         assertTrue(OpenCVLoader.initLocal())
         val cases=assets.open("cases.json").bufferedReader().use { JSONArray(it.readText()) }
         assertTrue("Fixture suite must not be empty",cases.length()>0)
+        assumeTrue("Target screenshot files are local and not committed",(0 until cases.length()).all { assets.list("").orEmpty().contains(cases.getJSONObject(it).getString("image")) })
         TemplateBank().use { bank ->
             bank.load(instrumentation.targetContext.assets)
             for(i in 0 until cases.length()) {
@@ -28,12 +33,49 @@ class ScreenshotSuiteTest {
                 try {
                     val settings=SettingsStore.decode(case.getJSONObject("settings"))
                     val result=BoardParser(CardClassifier(bank)).parse(bitmap,settings.geometry,settings.threshold)
-                    assertTrue("${case.getString("image")}: ${result.errors}",result.safe)
+                    assertTrue("${case.getString("image")}: ${result.errors}; low cards: ${result.cards.filter { it.confidence<settings.threshold }}",result.safe)
                     val expected=case.getJSONArray("cards")
                     val actual=result.cards.mapNotNull { it.card?.toString() }.sorted()
-                    assertEquals(List(expected.length()) { expected.getString(it) }.sorted(),actual)
+                    assertEquals(case.getString("image"),List(expected.length()) { expected.getString(it) }.sorted(),actual)
+                    if(i==0) {
+                        val scaled=Bitmap.createScaledBitmap(bitmap,bitmap.width*2,bitmap.height*2,true)
+                        try {
+                            val result2=BoardParser(CardClassifier(bank)).parse(scaled,settings.geometry,settings.threshold)
+                            assertTrue("2x scale: ${result2.errors}",result2.safe)
+                            assertEquals(actual,result2.cards.mapNotNull { it.card?.toString() }.sorted())
+                        } finally { scaled.recycle() }
+                    }
                 } finally { bitmap.recycle() }
             }
         }
+    }
+    @Test fun auditAllProvidedScreenshots() {
+        val instrumentation=InstrumentationRegistry.getInstrumentation()
+        val assets=instrumentation.context.assets
+        val screenshots=assets.list("").orEmpty().filter { it.endsWith(".jpeg") }
+        assumeTrue("No target screenshots supplied",screenshots.isNotEmpty())
+        assertTrue(OpenCVLoader.initLocal())
+        val settings=instrumentation.targetContext.assets.open("target_profile.json").bufferedReader().use { SettingsStore.decode(JSONObject(it.readText())) }
+        val report=JSONArray();var accepted=0
+        TemplateBank().use { bank ->
+            bank.load(instrumentation.targetContext.assets)
+            for(name in screenshots) {
+                val frame=assets.open(name).use { BitmapFactory.decodeStream(it) }
+                try {
+                    val result=BoardParser(CardClassifier(bank)).parse(frame,settings.geometry,settings.threshold)
+                    report.put(JSONObject().put("image",name).put("safe",result.safe).put("errors",JSONArray(result.errors))
+                        .put("cards",JSONArray(result.cards.map { "${it.card}:${it.confidence}" })))
+                    if(!result.safe) android.util.Log.i("TargetAudit","$name: ${result.errors}; low: ${result.cards.filter { it.confidence<settings.threshold }}")
+                    if(result.safe) {
+                        accepted++
+                        assertTrue(RuleValidator().errors(result.observation!!.state).isEmpty())
+                        assertTrue(result.cards.all { it.card!=null && it.confidence>=settings.threshold })
+                    }
+                } finally { frame.recycle() }
+            }
+        }
+        File(instrumentation.targetContext.filesDir,"target_validation.json").writeText(report.toString(2))
+        println("Target corpus: $accepted / ${screenshots.size} confidently parsed; ambiguous frames rejected")
+        assertTrue("No supplied board could be recognized",accepted>0)
     }
 }

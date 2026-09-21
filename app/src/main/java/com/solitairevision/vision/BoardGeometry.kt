@@ -19,7 +19,9 @@ data class BoardGeometry(
     val suit: NormalizedRect = NormalizedRect(.03f,.18f,.27f,.31f),
     val cardAspect: Float = 1.4f,
     val calibrated: Boolean = false,
-    val frameAspect: Float = 0f
+    val frameAspect: Float = 0f,
+    val hiddenStepRatio: Float? = null,
+    val faceUpStepRatio: Float? = null
 ) {
     init { require(tableau.size == 7 && foundations.size == 4); require(cardAspect in 1f..2f) }
     fun regions() = listOf("stock" to stock, "waste" to waste) + foundations.mapIndexed { i,r -> "foundation ${i+1}" to r } + tableau.mapIndexed { i,r -> "column ${i+1}" to r }

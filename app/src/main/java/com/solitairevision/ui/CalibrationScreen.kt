@@ -26,6 +26,8 @@ import com.solitairevision.vision.*
     }) }
     var message by remember { mutableStateOf("") }
     var aspect by remember { mutableStateOf(geometry.cardAspect.toString()) }
+    var hiddenStep by remember { mutableStateOf(geometry.hiddenStepRatio?.toString() ?: "") }
+    var faceStep by remember { mutableStateOf(geometry.faceUpStepRatio?.toString() ?: "") }
     Column(Modifier.verticalScroll(rememberScrollState()).padding(12.dp),verticalArrangement=Arrangement.spacedBy(8.dp)) {
         Text("Board calibration",style=MaterialTheme.typography.headlineSmall)
         Text("Import a screenshot or request a frame, then return to the game for a moment. Foundation order: ♠ ♣ ♦ ♥. Coordinates are fractions, not pixels.")
@@ -64,10 +66,14 @@ import com.solitairevision.vision.*
             }; message="Region updated; verify the outlined rectangle."
         }.onFailure { message="Enter four fractions in 0..1 with right > left and bottom > top." } }) { Text("Apply region") }
         OutlinedTextField(aspect,{aspect=it},label={Text("Card height / width")})
+        OutlinedTextField(hiddenStep,{hiddenStep=it},label={Text("Hidden-card spacing / width (blank = detect)")})
+        OutlinedTextField(faceStep,{faceStep=it},label={Text("Face-up spacing / width (blank = detect)")})
         Button(enabled=frame!=null,onClick={ runCatching {
-            val updated=geometry.copy(cardAspect=aspect.toFloat(),calibrated=true,frameAspect=frame!!.width.toFloat()/frame.height)
+            val hidden=hiddenStep.takeIf { it.isNotBlank() }?.toFloat(); val face=faceStep.takeIf { it.isNotBlank() }?.toFloat()
+            require(hidden==null || hidden in .05f..1f);require(face==null || face in .05f..1f)
+            val updated=geometry.copy(cardAspect=aspect.toFloat(),calibrated=true,frameAspect=frame!!.width.toFloat()/frame.height,hiddenStepRatio=hidden,faceUpStepRatio=face)
             onSave(updated); message="Calibration saved."
-        }.onFailure { message="Card aspect must be between 1 and 2." } }) { Text("Verify and save calibration") }
+        }.onFailure { message="Card aspect must be 1–2; optional spacing ratios must be .05–1." } }) { Text("Verify and save calibration") }
         Text(message)
     }
 }

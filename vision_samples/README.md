@@ -1,4 +1,6 @@
-# Screenshots needed for target-game validation
+# Local screenshots for target-game validation
+
+The supplied 100 JPEGs have been used to build the bundled game profile and card templates. Fourteen hand-reviewed cases are described in `cases.json`. See [target validation](../docs/TARGET_VALIDATION.md) for measured results and remaining limitations. Original images stay local and are excluded from Git and the application APK (they are included only in the local test APK).
 
 Place original-resolution portrait PNG screenshots here (no resizing):
 
@@ -10,4 +12,4 @@ Place original-resolution portrait PNG screenshots here (no resizing):
 
 Keep the same artwork/theme and display scale. Crop out or cover account controls before sharing, but keep board pixels and dimensions unchanged. Samples stay local and are ignored by Git. Raw screen captures are never recorded by the application.
 
-Actual recognition accuracy remains unverified until these samples and matching templates are available.
+For another theme or layout, add matching samples and templates and repeat validation before using advice.

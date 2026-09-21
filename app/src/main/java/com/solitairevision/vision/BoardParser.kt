@@ -5,6 +5,7 @@ import android.graphics.Rect
 import com.solitairevision.domain.*
 import com.solitairevision.solver.RuleValidator
 import kotlin.math.abs
+import kotlin.math.roundToInt
 
 data class SlotResult(val detected: DetectedCard?, val back: Boolean, val empty: Boolean, val confidence: Float)
 class StockWasteDetector(private val classifier: CardClassifier) {
@@ -29,6 +30,7 @@ class TableauDetector(private val classifier: CardClassifier, private val slots:
         val first=Rect(roi.left,roi.top,roi.right,(roi.top+height).coerceAtMost(roi.bottom))
         val initial=slots.detect(frame,first,geometry,"column ${index+1}")
         if(initial.empty) return TableauColumn()
+        if(geometry.hiddenStepRatio!=null && geometry.faceUpStepRatio!=null) return spaced(frame,roi,geometry,index,cards,errors)
         val edges=CardDetector().tops(frame,roi)
         // The calibrated top is always a candidate; final card bottom edges are removed below.
         val tops=(listOf(roi.top)+edges.filter { it-roi.top>roi.width()*.10 }).distinct().sorted()
@@ -59,6 +61,39 @@ class TableauDetector(private val classifier: CardClassifier, private val slots:
             }
         }
         if(visible.isEmpty() && hidden==0) errors.add("Column ${index+1} is neither confidently empty nor recognized")
+        return TableauColumn(hidden,visible)
+    }
+    private fun spaced(frame: Bitmap,roi: Rect,g: BoardGeometry,index: Int,cards: MutableList<DetectedCard>,errors: MutableList<String>): TableauColumn {
+        val height=(roi.width()*g.cardAspect).roundToInt()
+        val edges=CardDetector().tops(frame,roi)
+        var hidden=0; val visible=mutableListOf<Card>(); var top=roi.top
+        while(top+height<=roi.bottom && hidden+visible.size<52) {
+            val detected=(-2..2).mapNotNull { d ->
+                if(top+d<roi.top || top+d+height>roi.bottom) null else classifier.classify(frame,Rect(roi.left,top+d,roi.right,top+d+height),g,"column ${index+1}")
+            }.maxByOrNull { it.confidence }!!
+            if(detected.card!=null && detected.confidence>=.80f) {
+                visible.add(detected.card); cards.add(detected)
+                val next=detected.roi.top+(roi.width()*g.faceUpStepRatio!!).roundToInt()
+                if(edges.none { abs(it-next)<=3 }) break
+                top=next
+            } else if(visible.isEmpty()) {
+                val next=roi.top+((hidden+1)*roi.width()*g.hiddenStepRatio!!).roundToInt()
+                val back=(-1..1).mapNotNull { delta ->
+                    val h=next-top+delta
+                    if(h<4 || top+h>frame.height) null else {
+                        val strip=copyRegion(frame,Rect(roi.left,top,roi.right,top+h))
+                        try { classifier.slot(strip) } finally { strip.recycle() }
+                    }
+                }.filter { it.label=="slot_back" }.maxByOrNull { it.confidence }
+                if(back==null || back.confidence<.92f) {
+                    cards.add(detected); errors.add("Column ${index+1}: uncertain back/card at $top (${back?.confidence})"); break
+                }
+                hidden++;top=next
+            } else {
+                cards.add(detected);errors.add("Column ${index+1}: uncertain face-up card at $top");break
+            }
+        }
+        if(top+height>roi.bottom) errors.add("Column ${index+1}: stack extends beyond calibrated crop")
         return TableauColumn(hidden,visible)
     }
 }

@@ -2,7 +2,7 @@
 
 An offline, observation-only Android assistant for Klondike. Kotlin, Compose, MediaProjection, a foreground service, OpenCV template recognition, and a deterministic Kotlin solver. It displays advice in a floating overlay; the player makes every move manually.
 
-**The project builds and runs, but the supplied APK cannot recognize your game's artwork yet.** No target screenshots were provided. Add matching rank/suit/card-back/empty-slot templates and calibrate the board first. Missing assets and uncertain recognition produce **RESCAN REQUIRED**, not guessed moves. Synthetic recognition and Android capture tests are included; they do not establish accuracy on your game.
+**Card templates and a layout profile for your supplied game are bundled.** They were derived from the 100 local screenshots. Tap **Use supplied game profile** on Home and choose portrait **Entire screen** capture. The Android parser is tested against hand-reviewed cards and the supplied image corpus. Uncertain or unsupported layouts still produce **RESCAN REQUIRED**. A live run on your phone remains necessary to verify capture behavior and timing.
 
 ## Build and install
 
@@ -21,10 +21,10 @@ Development dependency downloads require network access on the first build. The 
 
 ## First use
 
-1. Prepare target templates using [the template tool](tools/template_builder/README.md). Rebuild/reinstall after adding PNGs to `app/src/main/assets/card_templates/`.
+1. For the supplied game, tap **Use supplied game profile**; matching templates are already bundled. For another theme, prepare templates using [the template tool](tools/template_builder/README.md) and rebuild/reinstall.
 2. Open the assistant and grant **Display over other apps**. Return to the assistant.
-3. Tap **Start Assistant**. Allow notifications if prompted, then grant Android screen-capture consent. On Android 14+, prefer **A single app** and select Solitaire, so the assistant overlay is excluded from the captured image. Every new session needs fresh consent.
-4. Open **Calibration**. Import an original-resolution board screenshot, or request a frame and return to Solitaire within three seconds. The requested frame remains in memory for calibration; return to the assistant afterward.
+3. Tap **Start Assistant**. Allow notifications if prompted, then grant Android screen-capture consent. **Choose Entire screen for the supplied profile**, which includes system bars in its coordinates. Single-app sharing excludes the overlay but changes the captured bounds and therefore requires separate calibration. Every new session needs fresh consent.
+4. The supplied profile already contains the verified screenshot geometry. If your phone layout differs, open **Calibration**. Import a board screenshot, or request a frame and return to Solitaire within three seconds. The requested frame remains in memory for calibration; return to the assistant afterward.
 5. Select **board**, adjust its crop, then verify stock, waste, four foundations and all seven tableau regions. Foundation indices correspond to ♠, ♣, ♦, ♥. Assign each rectangle to its actual suit position. For tableau regions, align the top with the first card, set the exact card width, and include the full possible stack height. Verify rank/suit corner regions and card aspect. Save calibration.
 6. Return to Solitaire. After stable frames are recognized, the overlay displays a move. Move the card yourself. The assistant confirms the resulting board and generates fresh advice.
 
@@ -50,7 +50,7 @@ python -m pip install -r tools/template_builder/requirements.txt
 python -m unittest discover -s tools/template_builder
 ```
 
-Current validation: 29 core JUnit tests; seven Android tests (native CV, calibration serialization, capture lifecycle); one target-screenshot test skipped until real fixtures exist; Python tool test; replay CLI; APK build; lint with no errors. See [testing](docs/TESTING.md) and [milestone log](docs/PROGRESS.md).
+Validation includes 29 core JUnit tests, native CV and capture-lifecycle tests, 14 hand-reviewed real-image fixtures, a 100-image corpus audit, a 2× resolution check, the Python tool test, replay CLI, APK build and lint. See [testing](docs/TESTING.md), [target validation](docs/TARGET_VALIDATION.md) and [milestone log](docs/PROGRESS.md) for results and limitations.
 
 ## Architecture and rules
 
@@ -60,7 +60,7 @@ See [architecture](docs/ARCHITECTURE.md), [game rules](docs/GAME_RULES.md), [sol
 
 ## Known limitations and troubleshooting
 
-- **Target artwork is unvalidated.** Supply the screenshots listed in [vision_samples/README.md](vision_samples/README.md). The parser targets a stable, calibrated portrait layout with visible card borders and exposed rank/suit corners. Compressed stacks that hide symbols, animated/reflowing layouts, and changed themes need new calibration/templates. It is not a universal Solitaire recognizer.
+- **Only the supplied theme/layout has real-image coverage.** The parser targets a stable, calibrated portrait layout with visible card borders and exposed rank/suit corners. Highly compressed back strips, animated/reflowing layouts, and changed themes can require rescan or new calibration/templates. It is not a universal Solitaire recognizer.
 - **Confidence is a match score, not a calibrated probability.** The default threshold is .92, with an absolute .80 floor and ambiguity/color/state checks. Inspect debug output before relying on a newly calibrated theme.
 - **Bounded partial-information advice is not a guarantee of a win.** Foundation safety is deliberately conservative; some solvable positions will return NO SAFE MOVE. Search never assumes a hidden card or a return from foundation.
 - **Stock memory needs observations.** Make one move/draw at a time and wait for the overlay. Skipped actions can require resynchronization and loss of uncertain history. Draw-3 only reveals the top card; unobserved cards remain unknown. An incomplete cycle's displayed known-card list omits unknown slots; the debug stock/waste arrays retain them.

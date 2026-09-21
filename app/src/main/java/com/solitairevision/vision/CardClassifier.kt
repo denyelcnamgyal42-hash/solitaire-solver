@@ -9,23 +9,35 @@ import com.solitairevision.domain.*
 import org.opencv.android.Utils
 import org.opencv.core.*
 import org.opencv.imgproc.Imgproc
+import kotlin.math.roundToInt
 
 data class SymbolMatch(val label: String?, val confidence: Float)
 class TemplateBank : AutoCloseable {
     private val images=linkedMapOf<String,Mat>()
+    private val histograms=linkedMapOf<String,FloatArray>()
     val labels get() = images.keys.toSet()
-    fun add(label: String, bitmap: Bitmap) { images.put(label,normalized(bitmap))?.release() }
+    fun add(label: String, bitmap: Bitmap) {
+        images.put(label,normalized(bitmap,label.startsWith("rank_") || label.startsWith("suit_")))?.release()
+        if(label.startsWith("slot_")) histograms[label]=histogram(bitmap)
+    }
     fun load(assets: AssetManager) {
         assets.list("card_templates").orEmpty().filter { it.endsWith(".png") }.sorted().forEach { name ->
             assets.open("card_templates/$name").use { input -> BitmapFactory.decodeStream(input)?.let { add(name.removeSuffix(".png"),it); it.recycle() } }
         }
     }
     fun match(bitmap: Bitmap, prefix: String): SymbolMatch {
-        val query=normalized(bitmap); val result=Mat()
+        val query=normalized(bitmap,prefix!="slot_"); val result=Mat()
+        val colorHistogram=if(prefix=="slot_") histogram(bitmap) else null
         return try {
             val candidates=images.filterKeys { it.startsWith(prefix) }.map { (label,template) ->
                 Imgproc.matchTemplate(query,template,result,Imgproc.TM_CCOEFF_NORMED)
-                label to (result.get(0,0)?.firstOrNull()?.takeIf { it.isFinite() }?.toFloat() ?: 0f)
+                val correlation=result.get(0,0)?.firstOrNull()?.takeIf { it.isFinite() }?.toFloat() ?: 0f
+                val score=if(colorHistogram!=null) {
+                    // Position-independent color agreement handles decorative back strips.
+                    // A structural correlation floor still rejects unrelated flat color fields.
+                    if(correlation<=.30f) 0f else histograms[label]!!.indices.sumOf { i -> kotlin.math.sqrt((colorHistogram[i]*histograms[label]!![i]).toDouble()) }.toFloat()
+                } else correlation
+                label to score
             }.sortedByDescending { it.second }
             val best=candidates.firstOrNull() ?: return SymbolMatch(null,0f)
             val runner=candidates.firstOrNull { it.first.substringBefore("__") != best.first.substringBefore("__") }?.second ?: 0f
@@ -33,12 +45,38 @@ class TemplateBank : AutoCloseable {
             SymbolMatch(best.first.substringBefore("__"),(if(best.second-runner<.04f) best.second.coerceAtMost(.79f) else best.second).coerceIn(0f,1f))
         } finally { query.release(); result.release() }
     }
-    override fun close() { images.values.forEach { it.release() }; images.clear() }
+    override fun close() { images.values.forEach { it.release() }; images.clear(); histograms.clear() }
     companion object {
-        fun normalized(bitmap: Bitmap): Mat {
+        private fun histogram(bitmap: Bitmap): FloatArray {
+            val counts=FloatArray(64)
+            val pixels=IntArray(bitmap.width*bitmap.height)
+            bitmap.getPixels(pixels,0,bitmap.width,0,0,bitmap.width,bitmap.height)
+            for(p in pixels) counts[(Color.red(p)/64)*16+(Color.green(p)/64)*4+Color.blue(p)/64]++
+            for(i in counts.indices) counts[i]/=pixels.size.toFloat()
+            return counts
+        }
+        fun normalized(bitmap: Bitmap,symbol: Boolean = false): Mat {
             val rgba=Mat(); val gray=Mat(); val resized=Mat(); val binary=Mat()
             try {
                 Utils.bitmapToMat(bitmap,rgba); Imgproc.cvtColor(rgba,gray,Imgproc.COLOR_RGBA2GRAY)
+                if(symbol) {
+                    val ink=Mat(); val points=Mat(); val contrast=Mat(); val padded=Mat()
+                    try {
+                        Imgproc.threshold(gray,ink,0.0,255.0,Imgproc.THRESH_BINARY_INV or Imgproc.THRESH_OTSU)
+                        Core.findNonZero(ink,points)
+                        if(!points.empty()) {
+                            val bounds=Imgproc.boundingRect(points)
+                            Core.normalize(gray,contrast,0.0,255.0,Core.NORM_MINMAX)
+                            val content=contrast.submat(bounds)
+                            val pad=(maxOf(bounds.width,bounds.height)*.12f).roundToInt().coerceAtLeast(1)
+                            try { Core.copyMakeBorder(content,padded,pad,pad,pad,pad,Core.BORDER_CONSTANT,Scalar(255.0)) } finally { content.release() }
+                            Imgproc.resize(padded,resized,Size(32.0,48.0),0.0,0.0,Imgproc.INTER_LINEAR)
+                        } else Imgproc.resize(gray,resized,Size(32.0,48.0))
+                        // Keep antialiased grayscale strokes: hard binary resizing amplifies JPEG shifts.
+                        Imgproc.GaussianBlur(resized,binary,Size(3.0,3.0),.7)
+                        return binary
+                    } finally { ink.release(); points.release(); contrast.release(); padded.release() }
+                }
                 Imgproc.resize(gray,resized,Size(32.0,48.0),0.0,0.0,Imgproc.INTER_AREA)
                 Imgproc.threshold(resized,binary,0.0,255.0,Imgproc.THRESH_BINARY or Imgproc.THRESH_OTSU)
                 return binary
