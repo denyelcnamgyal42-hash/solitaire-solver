@@ -72,6 +72,7 @@ fun Move.describe(state: GameState): String {
         MoveType.TABLEAU_TO_TABLEAU, MoveType.WASTE_TO_TABLEAU -> "$card → ${state.tableau.getOrNull(destination)?.top ?: "COLUMN ${destination + 1}"}"
         MoveType.TABLEAU_TO_FOUNDATION, MoveType.WASTE_TO_FOUNDATION -> "$card → FOUNDATION"
         MoveType.FLIP_TABLEAU -> "FLIP COLUMN ${source + 1}"
+        MoveType.NO_SAFE_MOVE -> if(state.won) "GAME COMPLETE" else "NO MOVE FOUND"
         else -> type.name.replace('_', ' ')
     }
 }

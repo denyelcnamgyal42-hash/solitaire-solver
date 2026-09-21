@@ -8,6 +8,7 @@ import android.view.*
 import android.widget.*
 import com.solitairevision.debug.*
 import com.solitairevision.domain.describe
+import com.solitairevision.domain.MoveType
 import com.solitairevision.persistence.*
 import com.solitairevision.vision.VisionConfidence
 import kotlinx.coroutines.*
@@ -72,8 +73,13 @@ class AssistantOverlay(private val context: Context,private val scope: Coroutine
                     else -> debug.status
                 }
                 val recommendation=debug.recommendation
-                confidence.text=if(recommendation!=null) "${VisionConfidence.of(recommendation.visionConfidence)} • solver ${(recommendation.solverConfidence*100).toInt()}%" else "Open Debug for details"
-                confidence.visibility=if(settings.showConfidence && !collapsed) View.VISIBLE else View.GONE
+                val noMove= recommendation?.move?.type==MoveType.NO_SAFE_MOVE && debug.state?.won!=true
+                confidence.text=when {
+                    noMove -> "Search found no recommendation. This does not prove the deal is lost."
+                    recommendation!=null -> "Recognition: ${VisionConfidence.of(recommendation.visionConfidence)}"
+                    else -> "Open Debug for details"
+                }
+                confidence.visibility=if((settings.showConfidence || noMove) && !collapsed) View.VISIBLE else View.GONE
                 if(collapsed) title.text=if(paused) "♠ PAUSED • tap to expand" else "♠ SOLVER • tap to expand"
                 else title.text="♠ SOLVER • drag / tap to fold"
             }
