@@ -17,6 +17,23 @@ import java.io.File
 
 @RunWith(AndroidJUnit4::class)
 class ScreenshotSuiteTest {
+    @Test fun livePhoneEmptyColumn() {
+        val instrumentation=InstrumentationRegistry.getInstrumentation()
+        val assets=instrumentation.context.assets
+        assumeTrue(assets.list("").orEmpty().contains("phone-empty-column.png"))
+        assertTrue(OpenCVLoader.initLocal())
+        val settings=instrumentation.targetContext.assets.open("target_profile.json").bufferedReader().use { SettingsStore.decode(JSONObject(it.readText())) }
+        val frame=assets.open("phone-empty-column.png").use { BitmapFactory.decodeStream(it) }
+        try { TemplateBank().use { bank ->
+            bank.load(instrumentation.targetContext.assets)
+            val result=BoardParser(CardClassifier(bank)).parse(frame,settings.geometry,settings.threshold)
+            assertTrue("${result.errors}; ${result.cards.filter { it.confidence<settings.threshold }}",result.safe)
+            val state=result.observation!!.state
+            assertEquals(listOf(0,0,0,2,0,5,6),state.tableau.map { it.faceDownCount })
+            assertEquals(listOf("KH QS JD","","5S","7D 6C 5H 4C 3H","KD","9D 8S 7H 6S 5D","8H 7S 6D 5C 4D 3C"),
+                state.tableau.map { col -> col.cards.joinToString(" ") { "${it.rank.label}${it.suit.name.first()}" } })
+        } } finally { frame.recycle() }
+    }
     @Test fun targetScreenshotFixtures() {
         val instrumentation=InstrumentationRegistry.getInstrumentation()
         val assets=instrumentation.context.assets

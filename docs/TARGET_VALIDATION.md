@@ -12,6 +12,8 @@ Recognition changes include grayscale symbol matching that preserves antialiasin
 
 ## Reproduction and practical limits
 
+Physical-phone follow-up: the 1080 × 2400 live frame initially rejected an empty second column (slot score 0.912, below 0.92). A reviewed full-resolution empty-slot variant now handles that texture/color distribution without lowering thresholds. `livePhoneEmptyColumn` verifies the complete ordered tableau and hidden counts for the local `phone-empty-column.png` fixture. This regression and the original fourteen fixtures passed; the original corpus audit remains 88/100. Regenerate this additional crop with `tools/template_builder/live_empty_template.py` when the local fixture is available. The updated APK was installed on the connected Android 14 phone; resumed live-capture behavior still needs observation.
+
 Final validation on 2026-09-21: APK build passed; 29 core tests and all 9 Android instrumentation tests passed with no skips, including the fourteen reviewed fixtures and doubled-resolution case. Python template-tool test and deterministic replay passed. Android lint reported 0 errors and 22 warnings (including dependency-update, localization, and style suggestions).
 
 With the original screenshots present, run `gradlew.bat connectedDebugAndroidTest` on the API 35 emulator. Without them, the real-image tests skip; native synthetic tests remain available. See [testing](TESTING.md) for commands and report paths.
