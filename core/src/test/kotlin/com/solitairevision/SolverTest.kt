@@ -6,6 +6,13 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class SolverTest {
+    @Test fun neutralRearrangementDoesNotMaskStockDraw() {
+        val state=board(TableauColumn(cards=listOf(c(9,Suit.HEARTS),c(8,Suit.SPADES))),
+            TableauColumn(cards=listOf(c(9,Suit.DIAMONDS)))).copy(stock=StockState(remaining=listOf(null)))
+        for(depth in listOf(1,5,12)) assertEquals(MoveType.DRAW_STOCK,MoveAdvisor().advise(state,depth).move.type)
+        val drawn=StateTransition().apply(state,Move(MoveType.DRAW_STOCK))
+        assertEquals(MoveType.NO_SAFE_MOVE,MoveAdvisor().advise(state,avoid=setOf(StateHasher.key(drawn))).move.type)
+    }
     @Test fun exhaustiveFoundationSupport() {
         for (suit in Suit.entries) for (rank in 1..13) for (a in 0..13) for (b in 0..13) {
             val opposite = Suit.entries.filter { it.color != suit.color }

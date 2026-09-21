@@ -32,6 +32,7 @@ class ScreenshotSuiteTest {
             assertEquals(listOf(0,0,0,2,0,5,6),state.tableau.map { it.faceDownCount })
             assertEquals(listOf("KH QS JD","","5S","7D 6C 5H 4C 3H","KD","9D 8S 7H 6S 5D","8H 7S 6D 5C 4D 3C"),
                 state.tableau.map { col -> col.cards.joinToString(" ") { "${it.rank.label}${it.suit.name.first()}" } })
+            assertEquals(com.solitairevision.domain.MoveType.DRAW_STOCK,com.solitairevision.solver.MoveAdvisor().advise(state).move.type)
         } } finally { frame.recycle() }
     }
     @Test fun targetScreenshotFixtures() {

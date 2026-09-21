@@ -33,18 +33,21 @@ class SearchEngine(private val rules: GameRules = GameRules()) {
             Node(next,rootMove,score,level)
         }
         var frontier = expand(state,null,1)
-        var best = frontier.maxByOrNull { it.score }
+        // Keep exploring neutral rearrangements, but do not let one mask a valid
+        // stock advance when no line demonstrates positive progress.
+        fun eligible(node: Node) = node.score > 0 || node.first.type in listOf(MoveType.DRAW_STOCK,MoveType.RECYCLE_STOCK)
+        var best = frontier.filter(::eligible).maxByOrNull { it.score }
         for (level in 2..depth.coerceIn(1,12)) {
             if (visited >= maxNodes) break
             frontier = frontier.sortedByDescending { it.score }.take(beamWidth).flatMap {
                 if (it.state.requiresObservation || it.state.won) emptyList() else expand(it.state,it.first,level)
             }
-            val candidate = frontier.maxByOrNull { it.score }
+            val candidate = frontier.filter(::eligible).maxByOrNull { it.score }
             if (candidate != null && (best == null || candidate.score > best.score)) best = candidate
             if (frontier.isEmpty()) break
         }
         // Unproductive rearrangements require demonstrated lookahead progress.
-        val selected = best?.takeIf { it.score > 0 || it.first.type in listOf(MoveType.DRAW_STOCK,MoveType.RECYCLE_STOCK) }
+        val selected = best
         return SearchResult(selected?.first,selected?.score ?: 0,visited)
     }
 }
