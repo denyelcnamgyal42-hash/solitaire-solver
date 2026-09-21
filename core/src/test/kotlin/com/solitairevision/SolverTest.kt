@@ -6,6 +6,14 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class SolverTest {
+    @Test fun usefulRightColumnRevealPrecedesUnknownStock() {
+        val state=GameState(tableau=List(7) { i -> when(i) {
+            0 -> TableauColumn(cards=listOf(c(7,Suit.SPADES)))
+            6 -> TableauColumn(3,listOf(c(6,Suit.HEARTS)))
+            else -> TableauColumn()
+        } },stock=StockState(listOf(null,null)))
+        assertEquals(Move(MoveType.TABLEAU_TO_TABLEAU,6,0,0),MoveAdvisor().advise(state).move)
+    }
     @Test fun neutralRearrangementDoesNotMaskStockDraw() {
         val state=board(TableauColumn(cards=listOf(c(9,Suit.HEARTS),c(8,Suit.SPADES))),
             TableauColumn(cards=listOf(c(9,Suit.DIAMONDS)))).copy(stock=StockState(remaining=listOf(null)))

@@ -7,6 +7,27 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class StockTest {
+    @Test fun advisorStopsUnproductiveLearnedStockCycle() {
+        val sequence=listOf(c(8,Suit.SPADES),c(10,Suit.SPADES))
+        var physical=GameState(stock=StockState(sequence))
+        val tracker=SessionTracker()
+        tracker.observe(ObservedGameState(physical.copy(stock=StockState(List(2){null})),0))
+        var stopped=false
+        for(step in 1..8) {
+            val advice=MoveAdvisor().advise(tracker.session.state!!,avoid=tracker.visited)
+            if(advice.move.type==MoveType.NO_SAFE_MOVE) { stopped=true; break }
+            assertTrue(advice.move.type in listOf(MoveType.DRAW_STOCK,MoveType.RECYCLE_STOCK))
+            tracker.recommend(advice)
+            physical=StateTransition().apply(physical,advice.move)
+            val observed=physical.copy(stock=StockState(List(physical.stock.remaining.size){null}),
+                waste=WasteState(listOfNotNull(physical.waste.top)))
+            val session=tracker.observe(ObservedGameState(observed,step.toLong()))
+            assertFalse(session.message,session.rescanRequired)
+            assertTrue(session.moveConfirmed)
+        }
+        assertTrue("Unproductive stock must not cycle indefinitely",stopped)
+        assertTrue(tracker.session.state!!.stock.knownCycle.complete)
+    }
     @Test fun playingWasteStopsSearchAtUnknownNewTop() {
         val before=GameState(waste=WasteState(listOf(null,c(1))))
         val move=Move(MoveType.WASTE_TO_FOUNDATION)
