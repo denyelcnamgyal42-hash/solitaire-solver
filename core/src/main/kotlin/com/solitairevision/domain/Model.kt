@@ -52,14 +52,14 @@ import kotlinx.serialization.Serializable
 }
 @Serializable enum class MoveType {
     TABLEAU_TO_TABLEAU, WASTE_TO_TABLEAU, TABLEAU_TO_FOUNDATION, WASTE_TO_FOUNDATION,
-    DRAW_STOCK, RECYCLE_STOCK, FLIP_TABLEAU, NO_SAFE_MOVE, RESCAN_REQUIRED
+    DRAW_STOCK, RECYCLE_STOCK, FLIP_TABLEAU, NO_SAFE_MOVE, RESCAN_REQUIRED, DEAD_END
 }
 @Serializable data class Move(val type: MoveType, val source: Int = -1, val destination: Int = -1, val cardIndex: Int = -1)
 @Serializable enum class ReasonCode {
     REVEALS_HIDDEN_CARD, SAFE_FOUNDATION_ADVANCE, CREATES_EMPTY_COLUMN, UNBLOCKS_TABLEAU,
-    PLAYS_STOCK_CARD, ONLY_LEGAL_PROGRESS, STOCK_ADVANCE_REQUIRED, UNCERTAIN_OBSERVATION, NO_PROGRESS
+    PLAYS_STOCK_CARD, ONLY_LEGAL_PROGRESS, STOCK_ADVANCE_REQUIRED, UNCERTAIN_OBSERVATION, NO_PROGRESS, EXHAUSTIVE_DEAD_END
 }
-@Serializable data class RecommendedMove(val move: Move, val visionConfidence: Float, val solverConfidence: Float, val reasonCode: ReasonCode, val score: Int = 0)
+@Serializable data class RecommendedMove(val move: Move, val visionConfidence: Float, val solverConfidence: Float, val reasonCode: ReasonCode, val score: Int = 0, val exhaustedStates: Int = 0)
 @Serializable data class ObservedGameState(val state: GameState, val timestamp: Long, val errors: List<String> = emptyList())
 
 fun Move.describe(state: GameState): String {
@@ -73,6 +73,7 @@ fun Move.describe(state: GameState): String {
         MoveType.TABLEAU_TO_FOUNDATION, MoveType.WASTE_TO_FOUNDATION -> "$card → FOUNDATION"
         MoveType.FLIP_TABLEAU -> "FLIP COLUMN ${source + 1}"
         MoveType.NO_SAFE_MOVE -> if(state.won) "GAME COMPLETE" else "NO MOVE FOUND"
+        MoveType.DEAD_END -> "DEAD END DETECTED"
         else -> type.name.replace('_', ' ')
     }
 }

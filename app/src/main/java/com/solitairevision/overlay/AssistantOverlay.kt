@@ -74,12 +74,14 @@ class AssistantOverlay(private val context: Context,private val scope: Coroutine
                 }
                 val recommendation=debug.recommendation
                 val noMove= recommendation?.move?.type==MoveType.NO_SAFE_MOVE && debug.state?.won!=true
+                val deadEnd= recommendation?.move?.type==MoveType.DEAD_END
                 confidence.text=when {
+                    deadEnd -> "No route to uncover hidden cards or win for this recognized board. Rescan to verify."
                     noMove -> "Search found no recommendation. This does not prove the deal is lost."
                     recommendation!=null -> "Recognition: ${VisionConfidence.of(recommendation.visionConfidence)}"
                     else -> "Open Debug for details"
                 }
-                confidence.visibility=if((settings.showConfidence || noMove) && !collapsed) View.VISIBLE else View.GONE
+                confidence.visibility=if((settings.showConfidence || noMove || deadEnd) && !collapsed) View.VISIBLE else View.GONE
                 if(collapsed) title.text=if(paused) "♠ PAUSED • tap to expand" else "♠ SOLVER • tap to expand"
                 else title.text="♠ SOLVER • drag / tap to fold"
             }

@@ -41,6 +41,7 @@ import com.solitairevision.domain.describe
             Text("Stock: ${state.stock.remaining.joinToString { it?.toString() ?: "?" }}")
             Text("Known cycle: ${state.stock.knownCycle.cards.joinToString()}\nComplete: ${state.stock.knownCycle.complete}; index: ${state.stock.knownCycle.currentIndex}; redeals: ${if(state.stock.redealCountKnown)state.stock.redeals else "unknown"}")
             Text("Chosen: ${debug.recommendation?.move?.describe(state)}\nScore: ${debug.recommendation?.score}; reason: ${debug.recommendation?.reasonCode}; prior move confirmed: ${debug.moveConfirmed}")
+            if((debug.recommendation?.exhaustedStates ?: 0)>0) Text("Dead-end check exhausted ${debug.recommendation!!.exhaustedStates} configurations, including all legal foundation moves. This conclusion depends on the recognized board and configured rules.")
             Text("Legal moves:\n${debug.legalMoves.joinToString("\n") { it.describe(state) }}")
         }
         Text("Foundation safety:\n${debug.rejected.joinToString("\n")}")

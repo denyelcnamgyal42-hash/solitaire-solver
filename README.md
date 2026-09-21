@@ -50,7 +50,7 @@ python -m pip install -r tools/template_builder/requirements.txt
 python -m unittest discover -s tools/template_builder
 ```
 
-Validation includes 29 core JUnit tests, native CV and capture-lifecycle tests, 14 hand-reviewed real-image fixtures, a 100-image corpus audit, a 2× resolution check, the Python tool test, replay CLI, APK build and lint. See [testing](docs/TESTING.md), [target validation](docs/TARGET_VALIDATION.md) and [milestone log](docs/PROGRESS.md) for results and limitations.
+Validation includes 42 core JUnit tests, native CV and capture-lifecycle tests, a dead-end device regression, 14 hand-reviewed real-image fixtures, a live-phone fixture, a 100-image corpus audit, a 2× resolution check, the Python tool test, replay CLI, APK build and lint. See [testing](docs/TESTING.md), [target validation](docs/TARGET_VALIDATION.md) and [milestone log](docs/PROGRESS.md) for results and limitations.
 
 ## Architecture and rules
 
@@ -63,6 +63,7 @@ See [architecture](docs/ARCHITECTURE.md), [game rules](docs/GAME_RULES.md), [sol
 - **Only the supplied theme/layout has real-image coverage.** The parser targets a stable, calibrated portrait layout with visible card borders and exposed rank/suit corners. Highly compressed back strips, animated/reflowing layouts, and changed themes can require rescan or new calibration/templates. It is not a universal Solitaire recognizer.
 - **Confidence is a match score, not a calibrated probability.** The default threshold is .92, with an absolute .80 floor and ambiguity/color/state checks. Inspect debug output before relying on a newly calibrated theme.
 - **Bounded partial-information advice is not a guarantee of a win.** Foundation safety is deliberately conservative; some solvable positions will display NO MOVE FOUND. This means the search found no recommendation, not that the deal is proven lost. Search never assumes a hidden card or a return from foundation. Recognition labels describe image matching; no win probability is displayed.
+- **DEAD END DETECTED** is a separate result: with fully known stock/waste, the checker exhausted every reachable configuration without finding a hidden-card reveal or win. It includes all legal foundation moves and depends on the recognized board and configured rules. A search limit or unknown stock produces no such claim. Rescan to verify the recognized position.
 - **Stock memory needs observations.** Make one move/draw at a time and wait for the overlay. Skipped actions can require resynchronization and loss of uncertain history. Draw-3 only reveals the top card; unobserved cards remain unknown. An incomplete cycle's displayed known-card list omits unknown slots; the debug stock/waste arrays retain them.
 - **Black/protected capture:** after repeated black frames, the overlay says “Screen capture is blocked by the source application.” A truly black screen can look identical. Verify a visible board and restart capture if necessary. The assistant never bypasses FLAG_SECURE or Android restrictions.
 - **Overlay obscures recognition:** select single-app sharing, or drag the overlay outside board regions. Entire-screen sharing can include the overlay. The assistant does not analyze its own foreground UI.

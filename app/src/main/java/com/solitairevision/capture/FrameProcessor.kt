@@ -69,7 +69,7 @@ class FrameProcessor(context: Context): AutoCloseable {
         }
         AssistantRuntime.debug.value=DebugSnapshot(if(state.won) "Game complete" else session.message,result,state,recommendation,legal,rejected,session.moveConfirmed)
         if(settings.recordSessions) recorder.append(ReplayRecord(timestamp=System.currentTimeMillis(),state=state,rules=rules,
-            searchDepth=settings.searchDepth,threshold=settings.threshold,avoidedStates=tracker.visited,recommendation=recommendation,playerMoveConfirmed=session.moveConfirmed))
+            searchDepth=settings.searchDepth,threshold=settings.threshold,avoidedStates=tracker.visited,recommendation=recommendation,playerMoveConfirmed=session.moveConfirmed,advisorVersion=2))
     }
     private fun colorDifference(a: Int,b: Int)=abs((a shr 16 and 255)-(b shr 16 and 255))+abs((a shr 8 and 255)-(b shr 8 and 255))+abs((a and 255)-(b and 255))
     override fun close() { templates.close() }

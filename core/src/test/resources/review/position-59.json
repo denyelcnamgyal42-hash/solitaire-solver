@@ -1,0 +1,219 @@
+{
+  "tableau": [
+    {
+      "faceDownCount": 0,
+      "cards": [
+        {
+          "rank": "KING",
+          "suit": "CLUBS"
+        },
+        {
+          "rank": "QUEEN",
+          "suit": "HEARTS"
+        },
+        {
+          "rank": "JACK",
+          "suit": "SPADES"
+        }
+      ]
+    },
+    {
+      "faceDownCount": 0,
+      "cards": []
+    },
+    {
+      "faceDownCount": 2,
+      "cards": [
+        {
+          "rank": "QUEEN",
+          "suit": "SPADES"
+        },
+        {
+          "rank": "JACK",
+          "suit": "DIAMONDS"
+        },
+        {
+          "rank": "TEN",
+          "suit": "SPADES"
+        },
+        {
+          "rank": "NINE",
+          "suit": "HEARTS"
+        },
+        {
+          "rank": "EIGHT",
+          "suit": "SPADES"
+        },
+        {
+          "rank": "SEVEN",
+          "suit": "DIAMONDS"
+        },
+        {
+          "rank": "SIX",
+          "suit": "CLUBS"
+        },
+        {
+          "rank": "FIVE",
+          "suit": "DIAMONDS"
+        },
+        {
+          "rank": "FOUR",
+          "suit": "SPADES"
+        }
+      ]
+    },
+    {
+      "faceDownCount": 2,
+      "cards": [
+        {
+          "rank": "SEVEN",
+          "suit": "CLUBS"
+        }
+      ]
+    },
+    {
+      "faceDownCount": 3,
+      "cards": [
+        {
+          "rank": "QUEEN",
+          "suit": "CLUBS"
+        }
+      ]
+    },
+    {
+      "faceDownCount": 3,
+      "cards": [
+        {
+          "rank": "SIX",
+          "suit": "HEARTS"
+        }
+      ]
+    },
+    {
+      "faceDownCount": 6,
+      "cards": [
+        {
+          "rank": "SEVEN",
+          "suit": "SPADES"
+        }
+      ]
+    }
+  ],
+  "foundations": [
+    {
+      "suit": "SPADES",
+      "rank": 2
+    },
+    {
+      "suit": "CLUBS",
+      "rank": 2
+    },
+    {
+      "suit": "DIAMONDS",
+      "rank": 3
+    },
+    {
+      "suit": "HEARTS",
+      "rank": 3
+    }
+  ],
+  "stock": {
+    "remaining": [
+      {
+        "rank": "THREE",
+        "suit": "SPADES"
+      },
+      {
+        "rank": "THREE",
+        "suit": "CLUBS"
+      },
+      {
+        "rank": "QUEEN",
+        "suit": "DIAMONDS"
+      },
+      {
+        "rank": "JACK",
+        "suit": "CLUBS"
+      },
+      {
+        "rank": "NINE",
+        "suit": "SPADES"
+      }
+    ],
+    "knownCycle": {
+      "cards": [
+        {
+          "rank": "SEVEN",
+          "suit": "HEARTS"
+        },
+        {
+          "rank": "FIVE",
+          "suit": "SPADES"
+        },
+        {
+          "rank": "FOUR",
+          "suit": "CLUBS"
+        },
+        {
+          "rank": "FIVE",
+          "suit": "HEARTS"
+        },
+        {
+          "rank": "NINE",
+          "suit": "CLUBS"
+        },
+        {
+          "rank": "THREE",
+          "suit": "SPADES"
+        },
+        {
+          "rank": "THREE",
+          "suit": "CLUBS"
+        },
+        {
+          "rank": "QUEEN",
+          "suit": "DIAMONDS"
+        },
+        {
+          "rank": "JACK",
+          "suit": "CLUBS"
+        },
+        {
+          "rank": "NINE",
+          "suit": "SPADES"
+        }
+      ],
+      "complete": true,
+      "currentIndex": 5
+    },
+    "redeals": 1,
+    "countKnown": true,
+    "redealCountKnown": true
+  },
+  "waste": {
+    "cards": [
+      {
+        "rank": "SEVEN",
+        "suit": "HEARTS"
+      },
+      {
+        "rank": "FIVE",
+        "suit": "SPADES"
+      },
+      {
+        "rank": "FOUR",
+        "suit": "CLUBS"
+      },
+      {
+        "rank": "FIVE",
+        "suit": "HEARTS"
+      },
+      {
+        "rank": "NINE",
+        "suit": "CLUBS"
+      }
+    ]
+  },
+  "confidence": 0.9616003,
+  "requiresObservation": false
+}

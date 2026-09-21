@@ -2,10 +2,16 @@ package com.solitairevision.solver
 
 import com.solitairevision.domain.*
 
-class MoveAdvisor(private val rules: GameRules = GameRules()) {
+class MoveAdvisor(private val rules: GameRules = GameRules(), private val checkDeadEnds: Boolean = true) {
     fun advise(state: GameState, searchDepth: Int = 5, threshold: Float = .92f, avoid: Set<String> = emptySet()): RecommendedMove {
         if (state.requiresObservation || state.confidence < threshold.coerceAtLeast(.80f) || RuleValidator(rules).errors(state).isNotEmpty())
             return RecommendedMove(Move(MoveType.RESCAN_REQUIRED),state.confidence,0f,ReasonCode.UNCERTAIN_OBSERVATION)
+        if (checkDeadEnds) {
+            val proof = DeadEndChecker(rules).check(state)
+            if (proof.status == DeadEndStatus.DEAD_END)
+                return RecommendedMove(Move(MoveType.DEAD_END),state.confidence,0f,ReasonCode.EXHAUSTIVE_DEAD_END,
+                    exhaustedStates=proof.states)
+        }
         val result = SearchEngine(rules).search(state,searchDepth,avoid=avoid)
         val move = result.move ?: Move(MoveType.NO_SAFE_MOVE)
         return RecommendedMove(move,state.confidence,if (result.move == null) .5f else .85f,
