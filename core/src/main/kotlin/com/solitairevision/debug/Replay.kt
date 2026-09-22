@@ -18,9 +18,11 @@ object ReplayCodec {
     fun encode(record: ReplayRecord)=json.encodeToString(record)
     fun decode(line: String)=json.decodeFromString<ReplayRecord>(line).also {
         require(it.version==1) { "Unsupported replay version" }
-        require(it.advisorVersion in 1..3) { "Unsupported advisor version" }
+        require(it.advisorVersion in 1..4) { "Unsupported advisor version" }
     }
-    fun replay(record: ReplayRecord)=MoveAdvisor(record.rules,checkDeadEnds=record.advisorVersion>=2,strategic=record.advisorVersion>=3).advise(record.state,record.searchDepth,record.threshold,record.avoidedStates)
+    fun replay(record: ReplayRecord)=MoveAdvisor(record.rules,checkDeadEnds=record.advisorVersion>=2,
+        strategic=record.advisorVersion>=3,informationFirst=record.advisorVersion>=4)
+        .advise(record.state,record.searchDepth,record.threshold,record.avoidedStates)
 }
 fun main(args: Array<String>) {
     require(args.size==1) { "Usage: replay <observations.jsonl>" }

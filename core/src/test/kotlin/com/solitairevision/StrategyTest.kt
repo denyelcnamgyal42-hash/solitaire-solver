@@ -23,6 +23,8 @@ class StrategyTest {
             if(move.type==MoveType.WASTE_TO_FOUNDATION) assertTrue(FoundationSafety.isSafe(next.waste.top!!,next))
             next=StateTransition(validator).apply(next,move)
         }
+        assertEquals(next.won || (result.line.isNotEmpty() && (next.requiresObservation ||
+            next.tableau.any { it.faceDownCount>0 && it.cards.isEmpty() })),result.reachesObservationOrWin)
         return next
     }
 

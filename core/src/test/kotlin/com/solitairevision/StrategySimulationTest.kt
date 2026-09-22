@@ -9,8 +9,8 @@ import kotlin.random.Random
 
 /** Small paired regression run, not a statistically validated live-game win rate. */
 class StrategySimulationTest {
-    private data class Outcome(val won: Boolean,val steps: Int,val foundations: Int,val hidden: Int)
-    private fun play(seed: Int, strategic: Boolean): Outcome {
+    internal data class Outcome(val won: Boolean,val steps: Int,val foundations: Int,val hidden: Int)
+    internal fun play(seed: Int, strategic: Boolean, informationFirst: Boolean = false): Outcome {
         val deck=Suit.entries.flatMap { suit -> Rank.entries.map { Card(it,suit) } }.shuffled(Random(seed))
         var offset=0
         val hidden=List(7) { mutableListOf<Card>() }
@@ -24,7 +24,7 @@ class StrategySimulationTest {
         // The advisor receives unknown stock slots. Only the simulator holds hidden identities.
         var state=GameState(tableau=tableau,stock=StockState(List(actualStock.size) { null }))
         val history=mutableSetOf<String>()
-        val advisor=MoveAdvisor(checkDeadEnds=false,strategic=strategic)
+        val advisor=MoveAdvisor(checkDeadEnds=false,strategic=strategic,informationFirst=informationFirst)
         val transition=StateTransition()
         repeat(500) { step ->
             assertTrue(RuleValidator().errors(state).isEmpty())

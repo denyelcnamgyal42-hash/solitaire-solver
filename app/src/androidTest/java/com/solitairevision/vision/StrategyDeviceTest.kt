@@ -10,6 +10,15 @@ import org.junit.runner.RunWith
 
 @RunWith(AndroidJUnit4::class)
 class StrategyDeviceTest {
+    @Test fun defersSpeculativePlacementWhileLearningStockOnAndroid() {
+        fun c(rank: Int,suit: Suit=Suit.SPADES)=Card(Rank.entries[rank-1],suit)
+        val state=GameState(tableau=List(7) { if(it==0) TableauColumn(cards=listOf(c(8))) else TableauColumn() },
+            stock=StockState(listOf(null)),waste=WasteState(listOf(c(7,Suit.HEARTS))))
+        val advice=MoveAdvisor(informationFirst=true).advise(state)
+        assertEquals(MoveType.DRAW_STOCK,advice.move.type)
+        assertTrue(advice.planSummary.contains("learn stock"))
+        assertEquals(1,advice.plannedMoves.size)
+    }
     @Test fun plansBeyondNineStockDrawsOnAndroid() {
         fun c(rank: Int,suit: Suit=Suit.SPADES)=Card(Rank.entries[rank-1],suit)
         val state=GameState(tableau=listOf(TableauColumn(),TableauColumn(5,listOf(c(12,Suit.HEARTS))),

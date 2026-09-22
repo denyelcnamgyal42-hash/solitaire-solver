@@ -1,4 +1,8 @@
-# Advisor strategy, version 3
+# Advisor strategy
+
+Version 4 is the current default. For draw-one with unlimited redeals, it learns unknown stock before speculative placements when no line demonstrates a reveal, safe foundation progress or win. Two fixed unseen sets produced 69/200 simulated wins versus version 3's 52/200, with more stock draws required. See the [final strategy review](FINAL_STRATEGY_REVIEW.md) for raw results, limitations, performance work and remaining opportunities. This is not a measured live-phone win rate.
+
+## Version 3 planning foundation
 
 The advisor now compares sequences of placements instead of spending its entire lookahead on a few stock draws. At the default setting it searches up to ten placement decisions, with a 64-node beam and an 8,000-transition budget. Stock turns still count against the work budget. No plan crosses an unknown-card observation boundary.
 
@@ -32,4 +36,4 @@ The replay audit uses each observation's own knowledge and history, never future
 .\tools\build.ps1 -Tasks @(':core:replay', ':core:strategyAudit', '-PreplayFile=.tools/game-review/phone-session.jsonl', '-PauditReport=.tools/game-review/strategy-v3-review.md')
 ```
 
-Advisor versions 1 and 2 retain the old planner for deterministic historical replay. New app recordings explicitly use version 3 and include the plan, work count and truncation flag. The old 87-record session reproduces unchanged; the version 3 audit validates every planned action, history constraint and replay round trip. Changed recommendations alone do not prove a better outcome for that historical deal.
+Advisor versions 1 and 2 retain the old planner for deterministic historical replay; version 3 retains its original stock-placement policy. New app recordings explicitly use version 4 and include the plan, work count and truncation flag. The old 87-record session reproduces unchanged; the current audit validates every planned action, history constraint and replay round trip. Changed recommendations alone do not prove a better outcome for that historical deal.

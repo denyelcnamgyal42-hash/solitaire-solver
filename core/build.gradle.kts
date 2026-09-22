@@ -15,3 +15,13 @@ tasks.register<JavaExec>("strategyAudit") {
     args(rootProject.file(providers.gradleProperty("replayFile").get()).absolutePath,
         rootProject.file(providers.gradleProperty("auditReport").get()).absolutePath)
 }
+tasks.register<JavaExec>("strategyBenchmark") {
+    dependsOn("testClasses")
+    classpath = sourceSets["test"].runtimeClasspath
+    mainClass.set("com.solitairevision.StrategyBenchmarkKt")
+    maxHeapSize = "1g"
+    args(providers.gradleProperty("benchmarkStart").getOrElse("1000"),
+        providers.gradleProperty("benchmarkCount").getOrElse("100"),
+        rootProject.file(providers.gradleProperty("benchmarkReport").getOrElse(".tools/game-review/strategy-holdout.csv")).absolutePath,
+        providers.gradleProperty("benchmarkWorkers").getOrElse("4"))
+}

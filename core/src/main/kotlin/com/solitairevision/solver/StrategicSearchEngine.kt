@@ -3,27 +3,36 @@ package com.solitairevision.solver
 import com.solitairevision.domain.*
 
 data class StrategicResult(
-    val line: List<Move>, val score: Int, val transitions: Int, val limited: Boolean, val explanation: String
+    val line: List<Move>, val score: Int, val transitions: Int, val limited: Boolean, val explanation: String,
+    val reachesObservationOrWin: Boolean = false
 )
 
 /** Plans only through observed cards. Stock turns consume work, but not placement depth. */
-class StrategicSearchEngine(private val rules: GameRules = GameRules()) {
+class StrategicSearchEngine(private val rules: GameRules = GameRules(), private val informationFirst: Boolean = true) {
     private val validator = RuleValidator(rules)
     private val transition = StateTransition(validator)
     private val safe = SearchEngine(rules)
     private data class Node(val state: GameState, val line: List<Move>, val decisions: Int, val score: Int)
     private data class Cost(val decisions: Int, val steps: Int)
+    private data class StockPhase(val stock: List<Card?>, val waste: List<Card?>, val observation: Boolean,
+                                  val countKnown: Boolean, val redealCountKnown: Boolean) {
+        companion object {
+            fun of(state: GameState)=StockPhase(state.stock.remaining,state.waste.cards,state.requiresObservation,
+                state.stock.countKnown,state.stock.redealCountKnown)
+        }
+    }
 
     fun search(state: GameState, depth: Int = 5, maxNodes: Int = 8000, beamWidth: Int = 64,
                avoid: Set<String> = emptySet()): StrategicResult {
         require(maxNodes >= 0 && beamWidth > 0)
-        if(state.won) return StrategicResult(emptyList(),0,0,false,"All four foundations are complete.")
+        if(state.won) return StrategicResult(emptyList(),0,0,false,"All four foundations are complete.",true)
         val baseline = value(state)
         var work = 0
         var limited = maxNodes == 0
         var best: Node? = null
         var fallback: Node? = null
-        val seen = mutableMapOf(StateHasher.key(state,rules) to mutableListOf(Cost(0,0)))
+        var information: Node? = null
+        val seen = mutableMapOf(StateHasher.structural(state,rules) to mutableListOf(Cost(0,0)))
         fun score(next: GameState, line: List<Move>): Int {
             val reveal = next.tableau.filter { it.faceDownCount > 0 && it.cards.isEmpty() }
             return value(next) - baseline - line.size * 2 + when {
@@ -37,10 +46,10 @@ class StrategicSearchEngine(private val rules: GameRules = GameRules()) {
         fun advance(current: GameState, move: Move): GameState? {
             if (work >= maxNodes) { limited = true; return null }
             work++ // Count EVERY simulated transition, including duplicate states and stock turns.
-            return transition.apply(current,move).takeUnless { StateHasher.key(it,rules) in avoid }
+            return transition.apply(current,move).takeUnless { avoid.isNotEmpty() && StateHasher.key(it,rules) in avoid }
         }
         fun consider(next: GameState, line: List<Move>, decisions: Int): Node? {
-            val costs = seen.getOrPut(StateHasher.key(next,rules)) { mutableListOf() }
+            val costs = seen.getOrPut(StateHasher.structural(next,rules)) { mutableListOf() }
             val cost = Cost(decisions,line.size)
             if (costs.any { it.decisions <= decisions && it.steps <= line.size }) return null
             costs.removeAll { decisions <= it.decisions && line.size <= it.steps }
@@ -55,7 +64,7 @@ class StrategicSearchEngine(private val rules: GameRules = GameRules()) {
             var prefix = node.line
             var turns = 0
             // Repeating a stock phase without playing cannot improve it, even with finite redeals.
-            val phases = mutableSetOf(StateHasher.key(current,rules.copy(maxRedeals=null)))
+            val phases = mutableSetOf(StockPhase.of(current))
             while (work < maxNodes) {
                 val moves = safe.safeMoves(current)
                 for (move in moves) {
@@ -69,10 +78,12 @@ class StrategicSearchEngine(private val rules: GameRules = GameRules()) {
                 val turn = moves.firstOrNull { it.type in stockMoves } ?: break
                 val next = advance(current,turn) ?: break
                 val line = prefix+turn
-                if (!phases.add(StateHasher.key(next,rules.copy(maxRedeals=null)))) break
+                if (!phases.add(StockPhase.of(next))) break
                 if (node.line.isEmpty() && fallback == null)
                     fallback = Node(next,line,0,score(next,line))
                 if (next.requiresObservation) {
+                    if(node.line.isEmpty() && informationFirst && rules.drawCount==1 && rules.maxRedeals==null)
+                        information=Node(next,line,0,score(next,line))
                     consider(next,line,node.decisions+1)
                     break // Never search past an unseen card.
                 }
@@ -95,12 +106,18 @@ class StrategicSearchEngine(private val rules: GameRules = GameRules()) {
             frontier = (diverse + sorted.filterNot { it in diverse }).take(beamWidth)
             if (children.size > frontier.size || level == levels) limited = true
         }
-        val selected = best ?: fallback
+        val productive = best?.state?.let { next -> next.won ||
+            next.tableau.any { it.faceDownCount>0 && it.cards.isEmpty() } ||
+            next.foundations.sumOf { it.rank }>state.foundations.sumOf { it.rank } } == true
+        // With unlimited draw-one redeals, inspecting stock preserves every play option.
+        // Do not commit a waste card merely for a small placement/access bonus first.
+        val selected = if(information!=null && !productive) information else best ?: fallback
         val explanation = selected?.let {
             val column = it.state.tableau.indexOfFirst { c -> c.faceDownCount > 0 && c.cards.isEmpty() }
             val goal = when {
                 it.state.won -> "finish the foundations"
                 column >= 0 -> "uncover column ${column+1}"
+                it === information -> "learn stock before committing cards"
                 it.state.requiresObservation -> "observe the next unknown card"
                 it === fallback -> "check the next stock position"
                 it.state.foundations.sumOf { f -> f.rank } > state.foundations.sumOf { f -> f.rank } -> "advance the foundations"
@@ -108,7 +125,8 @@ class StrategicSearchEngine(private val rules: GameRules = GameRules()) {
             }
             "Plan: $goal (${it.line.size} ${if(it.line.size==1) "move" else "moves"})"
         } ?: "No productive line found within the search limits."
-        return StrategicResult(selected?.line.orEmpty(),selected?.score ?: 0,work,limited,explanation)
+        return StrategicResult(selected?.line.orEmpty(),selected?.score ?: 0,work,limited,explanation,
+            selected?.state?.let(::terminal) == true)
     }
 
     private fun value(state: GameState): Int {
