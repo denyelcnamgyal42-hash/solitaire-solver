@@ -92,6 +92,7 @@ class ScreenCaptureService: Service() {
             try {
                 val now=SystemClock.elapsedRealtime()
                 if(AssistantRuntime.paused.value && !AssistantRuntime.capturePreview) return@setOnImageAvailableListener
+                if(AssistantRuntime.uiVisible && !AssistantRuntime.capturePreview) return@setOnImageAvailableListener
                 if(closing || now-lastFrame<1000L/settings.scanHz || !busy.compareAndSet(false,true)) return@setOnImageAvailableListener
                 lastFrame=now
                 val plane=image.planes[0]
@@ -100,9 +101,13 @@ class ScreenCaptureService: Service() {
                 padded.copyPixelsFromBuffer(plane.buffer)
                 val frame=Bitmap.createBitmap(padded,0,0,image.width,image.height)
                 if(frame!==padded) padded.recycle()
+                val copyMs=SystemClock.elapsedRealtime()-now
                 scope.launch {
-                    try { processor?.process(frame,settings) }
-                    catch(e: Exception) { AssistantRuntime.debug.value=DebugSnapshot("RESCAN REQUIRED: ${e.message}") }
+                    try { processor?.process(frame,settings,captureStartedAt=now,captureCopyMs=copyMs) }
+                    catch(e: Exception) {
+                        android.util.Log.e("SolitaireScan","Frame processing failed",e)
+                        AssistantRuntime.debug.value=DebugSnapshot("RESCAN REQUIRED: ${e.message ?: e.javaClass.simpleName}")
+                    }
                     finally { frame.recycle(); busy.set(false) }
                 }
             } catch(e: Exception) { busy.set(false); AssistantRuntime.debug.value=DebugSnapshot("Capture frame unavailable: ${e.message}") }

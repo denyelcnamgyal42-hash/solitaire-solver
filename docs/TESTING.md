@@ -38,3 +38,15 @@ Verify portrait calibration on the real phone/game theme; recognition for every 
 Confirm that covering any important card or removing templates suppresses advice. Confirm foundation regressions require correction/reset. Compare stock cycle records before and after playing waste cards. Capture card-only replays for solver discrepancies; never record unrelated screen text or account data.
 
 The debug APK is for local validation. No signed release, store publication, universal artwork support or real-device performance certification is claimed.
+
+## Version 6 regression scope
+
+New tests cover known stock targets, skipped frames, partial runs, overshoots, unknown cards, physically indexed replay validation, unchanged-board reuse, stale resynchronization candidates, and foundation-rescue limits/history/continuation. The reviewed final real board still exhausts 664 states. Rescue fixtures 6101 and 6157 are synthetic failed positions with recorded observations, not hidden-deck oracles.
+
+Run phone strategy and dead-end tests after installing both APKs:
+
+```powershell
+adb -s DEVICE shell am instrument -w -e class com.solitairevision.vision.StrategyDeviceTest,com.solitairevision.vision.DeadEndDeviceTest com.solitairevision.test/androidx.test.runner.AndroidJUnitRunner
+```
+
+See [version 6 review](STRATEGY_V6_REVIEW.md) for paired outcomes and final device measurements.

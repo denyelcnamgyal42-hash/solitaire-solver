@@ -7,6 +7,16 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class SessionTest {
+    @Test fun returningToKnownBoardClearsStaleResynchronizationCandidate() {
+        val tracker=SessionTracker()
+        val before=board(TableauColumn(cards=listOf(c(8))))
+        val noise=board(TableauColumn(cards=listOf(c(10))))
+        tracker.observe(ObservedGameState(before,0))
+        assertTrue(tracker.observe(ObservedGameState(noise,1)).rescanRequired)
+        assertFalse(tracker.observe(ObservedGameState(before,2)).rescanRequired)
+        assertTrue(tracker.observe(ObservedGameState(noise,3)).rescanRequired)
+        assertEquals(before,tracker.session.state)
+    }
     @Test fun foundationRegressionNeverAcceptedWithoutReset() {
         val tracker=SessionTracker()
         val before=GameState(foundations=Suit.entries.map { Foundation(it,1) })

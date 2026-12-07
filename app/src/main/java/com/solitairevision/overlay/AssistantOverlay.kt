@@ -9,6 +9,8 @@ import android.widget.*
 import com.solitairevision.debug.*
 import com.solitairevision.domain.describe
 import com.solitairevision.domain.MoveType
+import com.solitairevision.solver.instruction
+import com.solitairevision.solver.knownStockRun
 import com.solitairevision.persistence.*
 import com.solitairevision.vision.VisionConfidence
 import kotlinx.coroutines.*
@@ -36,7 +38,7 @@ class AssistantOverlay(private val context: Context,private val scope: Coroutine
     private var job: Job?=null
     fun show() {
         root.addView(title); root.addView(move); root.addView(confidence); root.addView(buttons)
-        val rescan=Button(context).apply { text="Rescan"; textSize=11f; setOnClickListener { AssistantRuntime.rescan=true; move.text="RESCAN REQUIRED" } }
+        val rescan=Button(context).apply { text="Rescan"; textSize=11f; setOnClickListener { AssistantRuntime.rescan=true } }
         val pause=Button(context).apply { text="Pause"; textSize=11f; setOnClickListener {
             AssistantRuntime.paused.value=!AssistantRuntime.paused.value; AssistantRuntime.rescan=true
         } }
@@ -67,7 +69,7 @@ class AssistantOverlay(private val context: Context,private val scope: Coroutine
             combine(AssistantRuntime.debug,AssistantRuntime.paused,store.flow) { debug,paused,settings -> Triple(debug,paused,settings) }.collect { (debug,paused,settings) ->
                 if(firstSettings) { params.x=settings.overlayX; params.y=settings.overlayY; manager.updateViewLayout(root,params); firstSettings=false }
                 pause.text=if(paused) "Resume" else "Pause"
-                move.text=if(paused) "PAUSED" else debug.recommendation?.let { r -> debug.state?.let { r.move.describe(it) } } ?: when {
+                move.text=if(paused) "PAUSED" else debug.recommendation?.let { r -> debug.state?.let { r.instruction(it,debug.rules) } } ?: debug.stockInstruction ?: when {
                     debug.status.startsWith("Screen capture is blocked") -> "Screen capture is blocked by the source application."
                     debug.status.startsWith("RESCAN") -> "RESCAN REQUIRED"
                     else -> debug.status
@@ -76,13 +78,16 @@ class AssistantOverlay(private val context: Context,private val scope: Coroutine
                 val noMove= recommendation?.move?.type==MoveType.NO_SAFE_MOVE && debug.state?.won!=true
                 val deadEnd= recommendation?.move?.type==MoveType.DEAD_END
                 confidence.text=when {
+                    debug.status.startsWith("RESCAN") -> debug.status.removePrefix("RESCAN REQUIRED:").trim().substringBefore(';').take(160)+"\nRetrying automatically. Details in Debug."
+                    debug.stockInstruction!=null -> "Stop at the named card and wait for the next move."
                     deadEnd -> "No route to uncover hidden cards or win for this recognized board. Rescan to verify."
                     noMove -> "Search found no recommendation. This does not prove the deal is lost."
                     recommendation!=null -> listOf(recommendation.planSummary,
+                        if(debug.state?.let { recommendation.knownStockRun(it,debug.rules) }!=null) "Stop at the named card; then wait." else "",
                         if(settings.showConfidence) "Recognition: ${VisionConfidence.of(recommendation.visionConfidence)}" else "").filter { it.isNotEmpty() }.joinToString("\n")
                     else -> "Open Debug for details"
                 }
-                confidence.visibility=if((settings.showConfidence || noMove || deadEnd || !recommendation?.planSummary.isNullOrEmpty()) && !collapsed) View.VISIBLE else View.GONE
+                confidence.visibility=if((debug.status.startsWith("RESCAN") || settings.showConfidence || debug.stockInstruction!=null || noMove || deadEnd || !recommendation?.planSummary.isNullOrEmpty()) && !collapsed) View.VISIBLE else View.GONE
                 if(collapsed) title.text=if(paused) "♠ PAUSED • tap to expand" else "♠ SOLVER • tap to expand"
                 else title.text="♠ SOLVER • drag / tap to fold"
             }

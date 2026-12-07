@@ -1,0 +1,9 @@
+# Repeated rescan investigation, 2026-09-30
+
+The phone's latest saved replay contained 340 accepted observations, ending September 29 at 20:06:39 Bhutan time. All replayed successfully: 334 deterministic decisions and six unchanged-board recommendation reuses. Failed recognition and tracking attempts were not recorded in that JSON, so it cannot establish the cause of the reported live failure. Capture was not running during this investigation.
+
+Code review found that `FrameProcessor` set `parsed=true` before recognition. A rejected frame or processing exception could therefore suppress further scans of an unchanged board until an explicit rescan or board change. It now marks a frame consumed only after advice succeeds, and retries failures after 1.5 seconds while retaining the existing stability and confidence gates. Explicit Rescan bypasses the retry delay. Foundation regression still requires correcting recognition or using Reset Game for a genuinely new deal; retries do not discard that protection.
+
+The overlay now shows the first error reason and directs users to Debug for full details. Its Rescan button no longer writes a fake error directly into the move label, which could remain stale if the state flow did not emit. Recognition/tracking failures and processing exception stacks now use the app-specific `SolitaireScan` log tag. No screenshot logging was added.
+
+Validation: build and lint succeeded (zero errors, 21 warnings); core tests remained up to date. Both PipelineTimingTest device tests passed, including all 14 cached/uncached recognition comparisons and a new regression that rejects a board, checks retry throttling, and recovers on the unchanged board without a second rescan request. Updated app installed on the connected phone. A live recurrence is still needed to identify any additional recognition/calibration cause.

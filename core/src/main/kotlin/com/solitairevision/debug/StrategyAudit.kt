@@ -28,7 +28,7 @@ fun main(args: Array<String>) {
             state=StateTransition(validator).apply(state,move)
             check(StateHasher.key(state,record.rules) !in record.avoidedStates) { "History repeated at record $total" }
         }
-        val updated=record.copy(advisorVersion=4,recommendation=advice)
+        val updated=record.copy(advisorVersion=6,recommendation=advice,continuedPlan=false,reusedRecommendation=false)
         check(ReplayCodec.replay(ReplayCodec.decode(ReplayCodec.encode(updated)))==advice) { "Non-deterministic record $total" }
         rows += "| $total | ${record.recommendation.move.describe(record.state)} | ${advice.move.describe(record.state)} | ${advice.planSummary.ifEmpty { advice.reasonCode.name }} | ${advice.searchTransitions} |"
     } }
@@ -38,7 +38,7 @@ fun main(args: Array<String>) {
 
         $summary
 
-        Each position uses only its recorded knowledge and history. All proposed sequences are legal, respect that history, stop at unknown cards, and reproduce through advisorVersion 4 replay. The old recommendation is the saved recommendation from that record. Record 1 belongs to an earlier game; records 2 onward are the reviewed deal.
+        Each position uses only its recorded knowledge and history. All proposed sequences are legal, respect that history, stop at unknown cards, and reproduce through advisorVersion 6 replay. The old recommendation is the saved recommendation from that record. This is a fresh-decision comparison; retained plans are checked separately by the session replay.
 
         This is a decision audit, not a counterfactual full-game simulation or a win-rate measurement. Later recorded states came from the old policy. Different recommendations do not establish that the new policy would win this deal.
 

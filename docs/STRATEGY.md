@@ -1,6 +1,6 @@
 # Advisor strategy
 
-Version 4 is the current default. For draw-one with unlimited redeals, it learns unknown stock before speculative placements when no line demonstrates a reveal, safe foundation progress or win. Two fixed unseen sets produced 69/200 simulated wins versus version 3's 52/200, with more stock draws required. See the [final strategy review](FINAL_STRATEGY_REVIEW.md) for raw results, limitations, performance work and remaining opportunities. This is not a measured live-phone win rate.
+Version 6 is the current default; see [the rescue, stock-guidance and performance review](STRATEGY_V6_REVIEW.md). Version 4 introduced the information preference described below. For draw-one with unlimited redeals, it learns unknown stock before speculative placements when no line demonstrates a reveal, safe foundation progress or win. Two fixed unseen sets produced 69/200 simulated wins versus version 3's 52/200, with more stock draws required. See the [final strategy review](FINAL_STRATEGY_REVIEW.md) for raw results, limitations, performance work and remaining opportunities. This is not a measured live-phone win rate.
 
 ## Version 3 planning foundation
 

@@ -5,9 +5,13 @@ import com.solitairevision.domain.*
 import com.solitairevision.vision.VisionResult
 import kotlinx.coroutines.flow.MutableStateFlow
 
+data class PipelineTiming(val captureCopyMs: Long, val queueMs: Long, val frameChecksMs: Long,
+    val recognitionMs: Long, val trackingMs: Long, val solverMs: Long, val processingMs: Long,
+    val observedChangeToAdviceMs: Long?, val reusedPlan: Boolean, val preview: Boolean)
+
 data class DebugSnapshot(val status: String = "Stopped", val vision: VisionResult? = null, val state: GameState? = null,
     val recommendation: RecommendedMove? = null, val legalMoves: List<Move> = emptyList(), val rejected: List<String> = emptyList(), val moveConfirmed: Boolean = false,
-    val rules: GameRules = GameRules())
+    val rules: GameRules = GameRules(), val stockInstruction: String? = null, val timing: PipelineTiming? = null)
 object AssistantRuntime {
     val debug=MutableStateFlow(DebugSnapshot())
     val preview=MutableStateFlow<Bitmap?>(null)

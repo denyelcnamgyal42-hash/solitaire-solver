@@ -1,3 +1,4 @@
+# Gradle and Android Studio generated files
 .gradle/
 .kotlin/
 **/build/
@@ -5,10 +6,34 @@ local.properties
 .tools/
 *.iml
 .idea/
+
+# Build and runtime artifacts
+*.apk
+*.aab
+*.apks
 *.log
+
+# Local signing and environment files
+*.jks
+*.keystore
+*.p12
+*.env
+*.env.*
+!.env.example
+
+# Python tooling
 __pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Local OS files
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Locally captured vision samples (keep checked-in fixtures explicitly)
 vision_samples/*.png
 vision_samples/*.jpg
 vision_samples/*.jpeg
-.venv/
 !vision_samples/synthetic.png

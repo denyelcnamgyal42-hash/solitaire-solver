@@ -1,6 +1,8 @@
 package com.solitairevision.solver
 
 import com.solitairevision.domain.*
+import java.util.Collections
+import java.util.IdentityHashMap
 
 data class StrategicResult(
     val line: List<Move>, val score: Int, val transitions: Int, val limited: Boolean, val explanation: String,
@@ -103,7 +105,11 @@ class StrategicSearchEngine(private val rules: GameRules = GameRules(), private 
             // Keep alternatives to the first move alive instead of filling the beam with one branch.
             val diverse = sorted.groupBy { it.line.first() }.values.flatMap { it.take(2) }
                 .sortedByDescending { it.score }.take(beamWidth)
-            frontier = (diverse + sorted.filterNot { it in diverse }).take(beamWidth)
+            // consider() rejects duplicate state/cost pairs, so distinct children
+            // cannot be equal Nodes. Identity membership avoids repeatedly comparing
+            // their full boards and long stock-draw plans while retaining exact order.
+            val retained=Collections.newSetFromMap(IdentityHashMap<Node,Boolean>()).apply { addAll(diverse) }
+            frontier = (diverse + sorted.filterNot { it in retained }).take(beamWidth)
             if (children.size > frontier.size || level == levels) limited = true
         }
         val productive = best?.state?.let { next -> next.won ||

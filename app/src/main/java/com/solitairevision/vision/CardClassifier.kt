@@ -12,11 +12,17 @@ import org.opencv.imgproc.Imgproc
 import kotlin.math.roundToInt
 
 data class SymbolMatch(val label: String?, val confidence: Float)
-class TemplateBank : AutoCloseable {
+class TemplateBank(private val cacheMatches: Boolean = true) : AutoCloseable {
     private val images=linkedMapOf<String,Mat>()
     private val histograms=linkedMapOf<String,FloatArray>()
+    private data class MatchKey(val prefix: String,val width: Int,val height: Int,val hash: Int)
+    private data class CachedMatch(val pixels: IntArray,val match: SymbolMatch)
+    private val matches=java.util.LinkedHashMap<MatchKey,CachedMatch>(64,.75f,true)
+    private var cachedPixels=0
+    private fun clearMatches() { matches.clear(); cachedPixels=0 }
     val labels get() = images.keys.toSet()
     fun add(label: String, bitmap: Bitmap) {
+        clearMatches()
         images.put(label,normalized(bitmap,label.startsWith("rank_") || label.startsWith("suit_")))?.release()
         if(label.startsWith("slot_")) histograms[label]=histogram(bitmap)
     }
@@ -26,6 +32,25 @@ class TemplateBank : AutoCloseable {
         }
     }
     fun match(bitmap: Bitmap, prefix: String): SymbolMatch {
+        // Exact input equality, including color, is required. Hash collisions never
+        // reuse a recognition result. Bound retained pixels to 4 MiB plus overhead.
+        val pixels=if(cacheMatches && bitmap.width.toLong()*bitmap.height<=128_000)
+            IntArray(bitmap.width*bitmap.height).also { bitmap.getPixels(it,0,bitmap.width,0,0,bitmap.width,bitmap.height) } else null
+        val key=pixels?.let { MatchKey(prefix,bitmap.width,bitmap.height,it.contentHashCode()) }
+        if(key!=null) matches[key]?.let { if(it.pixels.contentEquals(pixels!!)) return it.match }
+        val match=matchUncached(bitmap,prefix)
+        if(key!=null) {
+            matches.put(key,CachedMatch(pixels,match))?.let { cachedPixels-=it.pixels.size }
+            cachedPixels+=pixels.size
+            // A board checks several vertical alignments for every card; 128
+            // entries evicts early symbols before the next frame can reuse them.
+            while(matches.size>1_024 || cachedPixels>1_000_000) {
+                val iterator=matches.entries.iterator(); cachedPixels-=iterator.next().value.pixels.size; iterator.remove()
+            }
+        }
+        return match
+    }
+    private fun matchUncached(bitmap: Bitmap,prefix: String): SymbolMatch {
         val query=normalized(bitmap,prefix!="slot_"); val result=Mat()
         val colorHistogram=if(prefix=="slot_") histogram(bitmap) else null
         return try {
@@ -45,7 +70,7 @@ class TemplateBank : AutoCloseable {
             SymbolMatch(best.first.substringBefore("__"),(if(best.second-runner<.04f) best.second.coerceAtMost(.79f) else best.second).coerceIn(0f,1f))
         } finally { query.release(); result.release() }
     }
-    override fun close() { images.values.forEach { it.release() }; images.clear(); histograms.clear() }
+    override fun close() { images.values.forEach { it.release() }; images.clear(); histograms.clear(); clearMatches() }
     companion object {
         private fun histogram(bitmap: Bitmap): FloatArray {
             val counts=FloatArray(64)
@@ -100,8 +125,11 @@ class CardClassifier(private val bank: TemplateBank) {
             var confidence=minOf(rank.confidence,suit.confidence)
             if(s!=null) {
                 var red=0; var dark=0
-                for(y in 0 until suitBitmap.height) for(x in 0 until suitBitmap.width) {
-                    val p=suitBitmap.getPixel(x,y)
+                // Read the crop once instead of crossing Bitmap's native boundary
+                // for each pixel. Keep the color checks and thresholds identical.
+                val suitPixels=IntArray(suitBitmap.width*suitBitmap.height)
+                suitBitmap.getPixels(suitPixels,0,suitBitmap.width,0,0,suitBitmap.width,suitBitmap.height)
+                for(p in suitPixels) {
                     if(Color.red(p)>Color.green(p)*1.35 && Color.red(p)>Color.blue(p)*1.35 && Color.red(p)>70) red++
                     if(Color.red(p)<100 && Color.green(p)<100 && Color.blue(p)<100) dark++
                 }

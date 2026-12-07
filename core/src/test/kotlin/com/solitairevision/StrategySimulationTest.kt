@@ -9,8 +9,9 @@ import kotlin.random.Random
 
 /** Small paired regression run, not a statistically validated live-game win rate. */
 class StrategySimulationTest {
-    internal data class Outcome(val won: Boolean,val steps: Int,val foundations: Int,val hidden: Int)
-    internal fun play(seed: Int, strategic: Boolean, informationFirst: Boolean = false): Outcome {
+    internal data class Outcome(val won: Boolean,val steps: Int,val foundations: Int,val hidden: Int,
+                                val finalState: GameState? = null, val history: Set<String> = emptySet())
+    internal fun play(seed: Int, strategic: Boolean, informationFirst: Boolean = false, enhancedStrategy: Boolean = false): Outcome {
         val deck=Suit.entries.flatMap { suit -> Rank.entries.map { Card(it,suit) } }.shuffled(Random(seed))
         var offset=0
         val hidden=List(7) { mutableListOf<Card>() }
@@ -24,15 +25,18 @@ class StrategySimulationTest {
         // The advisor receives unknown stock slots. Only the simulator holds hidden identities.
         var state=GameState(tableau=tableau,stock=StockState(List(actualStock.size) { null }))
         val history=mutableSetOf<String>()
-        val advisor=MoveAdvisor(checkDeadEnds=false,strategic=strategic,informationFirst=informationFirst)
+        val advisor=MoveAdvisor(checkDeadEnds=false,strategic=strategic,informationFirst=informationFirst,foundationRescue=enhancedStrategy)
         val transition=StateTransition()
+        var continuation: RecommendedMove?=null
         repeat(500) { step ->
             assertTrue(RuleValidator().errors(state).isEmpty())
             assertEquals(actualStock.size,state.stock.remaining.size)
             state.stock.remaining.forEachIndexed { i,known -> if(known!=null) assertEquals(actualStock[i],known) }
             if(state.won) return Outcome(true,step,52,0)
-            val move=advisor.advise(state,avoid=history).move
-            if(move.type==MoveType.NO_SAFE_MOVE) return Outcome(false,step,state.foundations.sumOf { it.rank },hidden.sumOf { it.size })
+            val advice=continuation ?: advisor.advise(state,avoid=history)
+            continuation=if(enhancedStrategy && (advice.requiresFoundationRisk || advice.knownStockRun(state)!=null)) advice.afterConfirmedMoves(1) else null
+            val move=advice.move
+            if(move.type==MoveType.NO_SAFE_MOVE) return Outcome(false,step,state.foundations.sumOf { it.rank },hidden.sumOf { it.size },state,history.toSet())
             assertTrue("Seed $seed, step $step, $move",RuleValidator().legal(state,move))
             history.add(StateHasher.key(state))
             val previous=state
